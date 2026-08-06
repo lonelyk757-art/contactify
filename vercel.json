@@ -1,0 +1,29 @@
+{
+  "buildCommand": "pnpm build",
+  "devCommand": "pnpm dev",
+  "installCommand": "pnpm install",
+  "framework": null,
+  "outputDirectory": "dist",
+  "env": [
+    {
+      "key": "DATABASE_URL",
+      "value": "@database_url"
+    },
+    {
+      "key": "JWT_SECRET",
+      "value": "@jwt_secret"
+    },
+    {
+      "key": "VITE_APP_ID",
+      "value": "@vite_app_id"
+    },
+    {
+      "key": "OAUTH_SERVER_URL",
+      "value": "@oauth_server_url"
+    },
+    {
+      "key": "VITE_OAUTH_PORTAL_URL",
+      "value": "@vite_oauth_portal_url"
+    }
+  ]
+}
