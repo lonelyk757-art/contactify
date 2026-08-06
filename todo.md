@@ -38,8 +38,8 @@
 ## Assets & Branding
 - [x] Generate CONTACTIFY logo (neon blue-purple gradient)
 - [x] Upload logo to webdev storage
-- [x] Create WhatsApp-ready square logo variant
-- [ ] Update favicon with CONTACTIFY branding
+- [x] Create WhatsApp-ready square logo variant (1920x1920 square format)
+- [ ] Update favicon with CONTACTIFY branding (optional enhancement)
 - [x] Add logo to public page header
 - [x] Add logo to admin panel
 
