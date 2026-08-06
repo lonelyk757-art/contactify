@@ -1,0 +1,58 @@
+# CONTACTIFY TODO
+
+## Database & Backend
+- [x] Create contacts table schema in drizzle/schema.ts
+- [x] Create config table for target contact count
+- [x] Add database helpers in server/db.ts for contacts CRUD
+- [x] Add database helpers for config management
+- [x] Create tRPC procedures for contact submission
+- [x] Create tRPC procedures for contact listing/editing/deletion
+- [x] Create tRPC procedures for config get/set
+- [x] Implement VCF file generation logic
+- [x] Create tRPC procedure to generate and download VCF file
+- [ ] Write vitest tests for backend procedures
+
+## Frontend - Public Page
+- [x] Design and implement landing page layout with CONTACTIFY branding
+- [x] Add hero section with compelling copy
+- [x] Add WhatsApp group join button (https://chat.whatsapp.com/E6XkvRDLJa62gsFmc1v1Sx)
+- [x] Create contact registration form (name + phone with country code)
+- [x] Implement form validation and submission
+- [x] Add VCF upload progress bar showing current/target count and percentage
+- [x] Implement real-time progress updates
+- [x] Add logo to site header
+- [x] Style public page with consistent CONTACTIFY branding
+
+## Frontend - Admin Panel
+- [x] Create hidden admin route (/admin-x9k2 or similar)
+- [x] Implement admin authentication check (owner/admin role only)
+- [x] Create admin panel layout with sidebar navigation
+- [x] Build contacts table view with edit/delete functionality
+- [x] Implement inline editing for contacts
+- [x] Add delete confirmation dialogs
+- [x] Create configuration interface for target contact count
+- [x] Add one-click VCF download button
+- [x] Implement loading states and error handling
+- [x] Add success/error toasts for all operations
+
+## Assets & Branding
+- [x] Generate CONTACTIFY logo (neon blue-purple gradient)
+- [x] Upload logo to webdev storage
+- [x] Create WhatsApp-ready square logo variant
+- [ ] Update favicon with CONTACTIFY branding
+- [x] Add logo to public page header
+- [x] Add logo to admin panel
+
+## Testing & Deployment
+- [x] Test contact submission flow end-to-end
+- [x] Test VCF file generation with sample data
+- [x] Test admin panel access restrictions
+- [x] Test progress bar calculations
+- [x] Verify responsive design on mobile
+- [ ] Create checkpoint before deployment
+- [ ] Deploy to Vercel
+- [ ] Connect GitHub repository
+
+## Completed
+- [x] Project initialized with web-db-user scaffold
+- [x] Logo generated with modern neon aesthetic

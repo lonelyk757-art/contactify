@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, contacts, config } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -87,6 +87,79 @@ export async function getUserByOpenId(openId: string) {
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
 
   return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createContact(name: string, phoneNumber: string) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  const result = await db.insert(contacts).values({ name, phoneNumber });
+  return result;
+}
+
+export async function getAllContacts() {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  return await db.select().from(contacts).orderBy(contacts.createdAt);
+}
+
+export async function updateContact(id: number, name: string, phoneNumber: string) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  return await db
+    .update(contacts)
+    .set({ name, phoneNumber, updatedAt: new Date() })
+    .where(eq(contacts.id, id));
+}
+
+export async function deleteContact(id: number) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  return await db.delete(contacts).where(eq(contacts.id, id));
+}
+
+export async function getConfigValue(key: string): Promise<string | null> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  const result = await db
+    .select()
+    .from(config)
+    .where(eq(config.key, key))
+    .limit(1);
+  return result.length > 0 ? result[0].value : null;
+}
+
+export async function setConfigValue(key: string, value: string) {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  await db
+    .insert(config)
+    .values({ key, value })
+    .onDuplicateKeyUpdate({
+      set: { value, updatedAt: new Date() },
+    });
+}
+
+export async function getContactCount(): Promise<number> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  const result = await db
+    .select({ count: sql`COUNT(*)`.mapWith(Number) })
+    .from(contacts);
+  return result[0]?.count ?? 0;
 }
 
 // TODO: add feature queries here as your schema grows.
