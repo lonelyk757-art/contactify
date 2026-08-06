@@ -51,7 +51,8 @@
 - [x] Verify responsive design on mobile
 - [x] Create checkpoint before deployment
 - [ ] Export to GitHub (user action: Management UI → ⋯ → Export to GitHub)
-- [ ] Deploy to Vercel (user action: vercel.com → import GitHub repo → deploy)
+- [ ] Create Vercel account (user action: vercel.com/signup → Continue with GitHub)
+- [ ] Deploy to Vercel (user action: vercel.com/new → import GitHub repo → deploy)
 
 ## Documentation
 - [x] Create comprehensive CONTACTIFY_README.md
