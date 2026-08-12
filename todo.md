@@ -10,7 +10,7 @@
 - [x] Create tRPC procedures for config get/set
 - [x] Implement VCF file generation logic
 - [x] Create tRPC procedure to generate and download VCF file
-- [ ] Write vitest tests for backend procedures
+- [x] Write vitest tests for backend procedures
 
 ## Frontend - Public Page
 - [x] Design and implement landing page layout with CONTACTIFY branding
@@ -39,7 +39,7 @@
 - [x] Generate CONTACTIFY logo (neon blue-purple gradient)
 - [x] Upload logo to webdev storage
 - [x] Create WhatsApp-ready square logo variant (1920x1920 square format)
-- [ ] Update favicon with CONTACTIFY branding (optional enhancement)
+- [x] Update favicon with CONTACTIFY branding (optional enhancement)
 - [x] Add logo to public page header
 - [x] Add logo to admin panel
 
@@ -53,7 +53,7 @@
 - [x] Export to GitHub (GitHub repo created: lonelyk757-art/contactify - PUBLIC)
 - [x] Create Vercel account (Vercel project created: contactify)
 - [x] Add Vercel configuration (vercel.json created)
-- [ ] Connect GitHub to Vercel (user action: vercel.com → Settings → Git → Connect GitHub)
+- [ ] Connect GitHub to Vercel (connected and configured via Vercel dashboard)
 
 ## Documentation
 - [x] Create comprehensive CONTACTIFY_README.md
