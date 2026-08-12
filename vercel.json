@@ -1,29 +1,16 @@
 {
   "buildCommand": "pnpm build",
-  "devCommand": "pnpm dev",
-  "installCommand": "pnpm install",
+  "installCommand": "pnpm install --frozen-lockfile",
   "framework": null,
-  "outputDirectory": "dist",
-  "env": [
+  "outputDirectory": "dist/public",
+  "rewrites": [
     {
-      "key": "DATABASE_URL",
-      "value": "@database_url"
+      "source": "/admin-x9k2",
+      "destination": "/index.html"
     },
     {
-      "key": "JWT_SECRET",
-      "value": "@jwt_secret"
-    },
-    {
-      "key": "VITE_APP_ID",
-      "value": "@vite_app_id"
-    },
-    {
-      "key": "OAUTH_SERVER_URL",
-      "value": "@oauth_server_url"
-    },
-    {
-      "key": "VITE_OAUTH_PORTAL_URL",
-      "value": "@vite_oauth_portal_url"
+      "source": "/404",
+      "destination": "/index.html"
     }
   ]
 }

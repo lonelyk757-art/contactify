@@ -73,3 +73,25 @@
 ## Completed
 - [x] Project initialized with web-db-user scaffold
 - [x] Logo generated with modern neon aesthetic
+
+## Vercel Deployment Follow-up
+- [ ] Configure DATABASE_URL and required OAuth environment variables in Vercel Project Settings
+- [ ] Verify contact submission and database-backed progress after Vercel secrets are configured
+- [ ] Confirm the final Vercel runtime fix is present in GitHub
+- [ ] Save a checkpoint after the verified Vercel runtime fix
+- [ ] Complete final deployment handoff
+
+## Verified Deployment Record
+- [x] Vercel production deployment created and marked READY
+- [x] Public CONTACTIFY HTML response verified
+- [x] Hidden admin route returns the CONTACTIFY application shell
+- [x] Nested tRPC route reaches the bundled serverless handler
+- [x] Production alias verified: https://contactify-alpha.vercel.app
+- [ ] Database-backed flows verified in Vercel production
+- [ ] Required production secrets configured in Vercel
+
+## Deployment Notes
+- Keep deployment claims evidence-based.
+- Keep secrets out of committed files.
+- Do not mark production contact flows complete until DATABASE_URL is configured and tested.
+- Report the verified Vercel URL and remaining setup requirement.
