@@ -300,3 +300,8 @@
 - [x] Add an admin settings card in the hidden admin panel to view and update the WhatsApp link
 - [x] Fetch the saved WhatsApp link dynamically on the public landing page
 - [x] Write vitest tests for WhatsApp link configuration and verify all tests pass
+
+## Live Vercel Redeploy of Admin WhatsApp Settings
+- [ ] Push latest checkpoint with admin WhatsApp settings to GitHub main
+- [ ] Wait for Vercel production deployment to reach READY
+- [ ] Verify live admin settings card and public landing page WhatsApp link
