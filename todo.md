@@ -247,8 +247,13 @@
 - [x] Inspect Contact gain project reference and publishable keys
 - [x] Apply CONTACTIFY tables, indexes, and RLS policies to Contact gain
 - [x] Update server/supabase.ts fallback to Contact gain
-- [ ] Rebuild, push, and verify live Contact gain integration
+- [x] Rebuild and push the Contact gain integration (live alias verification pending)
 
 ## Final Runtime Error Cleanup
 - [x] Resolve the stale `generateVCFContent` export error in the local/server runtime by restarting the stale dev module cache
 - [x] Re-run type checks, tests, and production build after the VCF fix
+
+## Live API Routing Defect
+- [ ] Remove the self-rewriting `/api/(.*)` Vercel rule so `/api/trpc/*` reaches the bundled serverless function
+- [ ] Rebuild and redeploy after the routing fix
+- [ ] Verify live config, contact submission, admin login, and VCF endpoints
