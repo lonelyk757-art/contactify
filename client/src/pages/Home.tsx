@@ -8,7 +8,7 @@ import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { ArrowUpRight, CheckCircle2, MessageCircle, Sparkles, Users } from "lucide-react";
 
-const WHATSAPP_GROUP = "https://chat.whatsapp.com/E6XkvRDLJa62gsFmc1v1Sx";
+const WHATSAPP_GROUP = "https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0";
 
 export default function Home() {
   const [name, setName] = useState("");

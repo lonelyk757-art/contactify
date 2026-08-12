@@ -15,7 +15,7 @@
 ## Frontend - Public Page
 - [x] Design and implement landing page layout with CONTACTIFY branding
 - [x] Add hero section with compelling copy
-- [x] Add WhatsApp group join button (https://chat.whatsapp.com/E6XkvRDLJa62gsFmc1v1Sx)
+- [x] Add WhatsApp group join button (https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0)
 - [x] Create contact registration form (name + phone with country code)
 - [x] Implement form validation and submission
 - [x] Add VCF upload progress bar showing current/target count and percentage
@@ -288,3 +288,8 @@
 - [x] Inspect the live CONTACTIFY logo size, contrast, and asset presentation
 - [x] Correct the logo asset or responsive presentation if needed
 - [x] Verify the updated branding in local preview on desktop and mobile
+
+## WhatsApp Group Link Update
+- [x] Replace every CONTACTIFY WhatsApp group link with https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0
+- [x] Verify the updated link in the public UI and pass build/tests
+- [x] Save a checkpoint containing the updated WhatsApp link
