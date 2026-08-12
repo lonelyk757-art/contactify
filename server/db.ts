@@ -35,6 +35,9 @@ export async function addContact(name: string, phone: string) {
   return data;
 }
 
+// Backward-compatible alias used by older serverless bundles and tests.
+export const createContact = addContact;
+
 export async function updateContact(id: number, name: string, phone: string) {
   const { data, error } = await supabase
     .from('contacts')

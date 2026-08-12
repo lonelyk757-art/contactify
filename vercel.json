@@ -16,9 +16,5 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ],
-  "env": {
-    "SUPABASE_URL": "https://umdpipsprvotdlfmprdq.supabase.co",
-    "SUPABASE_SERVICE_ROLE_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtZHBpcHNwcnZvdGRsZm1wcmRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYyMjgwNTEsImV4cCI6MjEwMTgwNDA1MX0.9JNowiFAEMfhBW7znteUGpszzi0pnQL9xNJs6pBdxPA"
-  }
+  ]
 }

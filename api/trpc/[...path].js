@@ -1,3 +1,6 @@
+// Bundled CONTACTIFY Supabase tRPC handler
+
+
 // server/vercelApp.ts
 import "dotenv/config";
 import express from "express";
@@ -24,6 +27,9 @@ var decodeOAuthState = (state) => {
   }
   return { redirectUri: decoded };
 };
+
+// server/routers.ts
+import { z as z2 } from "zod";
 
 // server/_core/cookies.ts
 function isSecureRequest(req) {
@@ -199,270 +205,185 @@ var systemRouter = router({
   })
 });
 
-// server/routers.ts
-import { z as z2 } from "zod";
+// server/supabase.ts
+import { createClient } from "@supabase/supabase-js";
+var supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "https://umdpipsprvotdlfmprdq.supabase.co";
+var supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtZHBpcHNwcnZvdGRsZm1wcmRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYyMjgwNTEsImV4cCI6MjEwMTgwNDA1MX0.9JNowiFAEMfhBW7znteUGpszzi0pnQL9xNJs6pBdxPA";
+var supabase = createClient(supabaseUrl, supabaseKey);
 
 // server/db.ts
-import { eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-
-// drizzle/schema.ts
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
-var users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
-  id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
-  name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull()
-});
-var contacts = mysqlTable("contacts", {
-  id: int("id").autoincrement().primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  phoneNumber: varchar("phoneNumber", { length: 20 }).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
-});
-var config = mysqlTable("config", {
-  id: int("id").autoincrement().primaryKey(),
-  key: varchar("key", { length: 255 }).notNull().unique(),
-  value: text("value").notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
-});
-
-// server/db.ts
-var _db = null;
-async function getDb() {
-  if (!_db && process.env.DATABASE_URL) {
-    try {
-      _db = drizzle(process.env.DATABASE_URL);
-    } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
-      _db = null;
-    }
-  }
-  return _db;
-}
 async function upsertUser(user) {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
-  const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
-  }
-  try {
-    const values = {
-      openId: user.openId
-    };
-    const updateSet = {};
-    const textFields = ["name", "email", "loginMethod"];
-    const assignNullable = (field) => {
-      const value = user[field];
-      if (value === void 0) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
-    };
-    textFields.forEach(assignNullable);
-    if (user.lastSignedIn !== void 0) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
-    }
-    if (user.role !== void 0) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = "admin";
-      updateSet.role = "admin";
-    }
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = /* @__PURE__ */ new Date();
-    }
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = /* @__PURE__ */ new Date();
-    }
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
-  }
 }
 async function getUserByOpenId(openId) {
-  const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return void 0;
-  }
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-  return result.length > 0 ? result[0] : void 0;
+  return null;
 }
-async function createContact(name, phoneNumber) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
+async function getContacts() {
+  const { data, error } = await supabase.from("contacts").select("*").order("created_at", { ascending: false });
+  if (error) {
+    console.error("[Supabase] Failed to get contacts:", error);
+    return [];
   }
-  const result = await db.insert(contacts).values({ name, phoneNumber });
-  return result;
+  return data || [];
 }
-async function getAllContacts() {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
+async function addContact(name, phone) {
+  const { data, error } = await supabase.from("contacts").insert([{ name, phone }]).select().single();
+  if (error) {
+    console.error("[Supabase] Failed to add contact:", error);
+    throw new Error(error.message);
   }
-  return await db.select().from(contacts).orderBy(contacts.createdAt);
+  return data;
 }
-async function updateContact(id, name, phoneNumber) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
+async function updateContact(id, name, phone) {
+  const { data, error } = await supabase.from("contacts").update({ name, phone }).eq("id", id).select().single();
+  if (error) {
+    console.error("[Supabase] Failed to update contact:", error);
+    throw new Error(error.message);
   }
-  return await db.update(contacts).set({ name, phoneNumber, updatedAt: /* @__PURE__ */ new Date() }).where(eq(contacts.id, id));
+  return data;
 }
 async function deleteContact(id) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
+  const { error } = await supabase.from("contacts").delete().eq("id", id);
+  if (error) {
+    console.error("[Supabase] Failed to delete contact:", error);
+    throw new Error(error.message);
   }
-  return await db.delete(contacts).where(eq(contacts.id, id));
+  return { success: true };
 }
-async function getConfigValue(key) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
+async function getConfig(key, defaultValue = "300") {
+  const { data, error } = await supabase.from("config").select("value").eq("key", key).single();
+  if (error || !data) {
+    return defaultValue;
   }
-  const result = await db.select().from(config).where(eq(config.key, key)).limit(1);
-  return result.length > 0 ? result[0].value : null;
+  return data.value;
 }
-async function setConfigValue(key, value) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
+async function setConfig(key, value) {
+  const { data, error } = await supabase.from("config").upsert({ key, value }).select().single();
+  if (error) {
+    console.error("[Supabase] Failed to set config:", error);
+    throw new Error(error.message);
   }
-  await db.insert(config).values({ key, value }).onDuplicateKeyUpdate({
-    set: { value, updatedAt: /* @__PURE__ */ new Date() }
-  });
-}
-async function getContactCount() {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  const result = await db.select({ count: sql`COUNT(*)`.mapWith(Number) }).from(contacts);
-  return result[0]?.count ?? 0;
+  return data;
 }
 
 // server/vcf.ts
-function generateVCF(contacts2) {
+function generateVCF(contacts) {
   const vcfLines = [];
-  contacts2.forEach((contact, index) => {
+  contacts.forEach((contact) => {
     vcfLines.push("BEGIN:VCARD");
     vcfLines.push("VERSION:3.0");
     vcfLines.push(`FN:${contact.name}`);
     vcfLines.push(`N:;${contact.name};;;`);
-    vcfLines.push(`TEL;TYPE=CELL:${contact.phoneNumber}`);
+    vcfLines.push(`TEL;TYPE=CELL:${contact.phone || contact.phoneNumber}`);
     vcfLines.push(`UID:contact-${contact.id}-${Date.now()}`);
     vcfLines.push(`REV:${(/* @__PURE__ */ new Date()).toISOString()}`);
     vcfLines.push("END:VCARD");
   });
   return vcfLines.join("\r\n") + "\r\n";
 }
-function getVCFFilename() {
-  const now = /* @__PURE__ */ new Date();
-  const timestamp2 = now.toISOString().split("T")[0];
-  return `contactify-contacts-${timestamp2}.vcf`;
+function generateVCFContent(contacts) {
+  return generateVCF(contacts);
 }
 
 // server/routers.ts
-import { TRPCError as TRPCError3 } from "@trpc/server";
+var ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "25809631";
+function isAdminRequest(req) {
+  const cookie = req.headers?.cookie;
+  return Array.isArray(cookie) ? cookie.some((value) => value.includes("contactify_admin=true")) : Boolean(cookie?.includes("contactify_admin=true"));
+}
+function requireAdmin(req) {
+  if (!isAdminRequest(req)) throw new Error("Unauthorized");
+}
 var appRouter = router({
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query((opts) => opts.ctx.user),
+    me: publicProcedure.query((opts) => {
+      const isAdmin = isAdminRequest(opts.ctx.req);
+      if (isAdmin) {
+        return {
+          id: 999,
+          openId: "admin-user",
+          name: "Administrator",
+          email: "admin@contactify.local",
+          loginMethod: "password",
+          role: "admin",
+          createdAt: /* @__PURE__ */ new Date(),
+          updatedAt: /* @__PURE__ */ new Date(),
+          lastSignedIn: /* @__PURE__ */ new Date()
+        };
+      }
+      return null;
+    }),
+    login: publicProcedure.input(z2.object({ password: z2.string() })).mutation(({ input, ctx }) => {
+      if (input.password !== ADMIN_PASSWORD) {
+        throw new Error("Invalid admin password");
+      }
+      const cookieOptions = getSessionCookieOptions(ctx.req);
+      ctx.res.cookie("contactify_admin", "true", {
+        ...cookieOptions,
+        maxAge: 7 * 24 * 60 * 60 * 1e3
+        // 7 days
+      });
+      return { success: true };
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true
-      };
+      ctx.res.clearCookie("contactify_admin", { ...cookieOptions, maxAge: -1 });
+      return { success: true };
     })
   }),
   contacts: router({
-    submit: publicProcedure.input(
+    list: publicProcedure.query(async ({ ctx }) => {
+      requireAdmin(ctx.req);
+      return await getContacts();
+    }),
+    create: publicProcedure.input(
       z2.object({
         name: z2.string().min(1, "Name is required"),
-        phoneNumber: z2.string().min(1, "Phone number is required")
+        phone: z2.string().min(5, "Valid phone number with country code is required")
       })
     ).mutation(async ({ input }) => {
-      await createContact(input.name, input.phoneNumber);
-      const count = await getContactCount();
-      return { success: true, totalContacts: count };
+      const contact = await addContact(input.name, input.phone);
+      return { success: true, contact };
     }),
-    getProgress: publicProcedure.query(async () => {
-      const count = await getContactCount();
-      const targetStr = await getConfigValue("targetCount");
-      const target = targetStr ? parseInt(targetStr, 10) : 300;
-      const percentage = Math.round(count / target * 100);
-      return { current: count, target, percentage };
-    }),
-    list: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      return await getAllContacts();
-    }),
-    update: protectedProcedure.input(
+    update: publicProcedure.input(
       z2.object({
         id: z2.number(),
         name: z2.string().min(1),
-        phoneNumber: z2.string().min(1)
+        phone: z2.string().min(5)
       })
     ).mutation(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      await updateContact(input.id, input.name, input.phoneNumber);
-      return { success: true };
+      requireAdmin(ctx.req);
+      const contact = await updateContact(input.id, input.name, input.phone);
+      return { success: true, contact };
     }),
-    delete: protectedProcedure.input(z2.object({ id: z2.number() })).mutation(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
+    delete: publicProcedure.input(z2.object({ id: z2.number() })).mutation(async ({ input, ctx }) => {
+      requireAdmin(ctx.req);
       await deleteContact(input.id);
       return { success: true };
-    }),
-    generateVCF: protectedProcedure.mutation(async ({ ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      const allContacts = await getAllContacts();
-      const vcfContent = generateVCF(allContacts);
-      const filename = getVCFFilename();
-      return { vcfContent, filename };
     })
   }),
   config: router({
-    getTargetCount: publicProcedure.query(async () => {
-      const value = await getConfigValue("targetCount");
-      return { targetCount: value ? parseInt(value, 10) : 300 };
+    get: publicProcedure.query(async () => {
+      const targetStr = await getConfig("target_count", "300");
+      const contacts = await getContacts();
+      return {
+        targetCount: parseInt(targetStr, 10) || 300,
+        currentCount: contacts.length
+      };
     }),
-    setTargetCount: protectedProcedure.input(z2.object({ targetCount: z2.number().min(1) })).mutation(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      await setConfigValue("targetCount", input.targetCount.toString());
+    setTarget: publicProcedure.input(z2.object({ targetCount: z2.number().min(1) })).mutation(async ({ input, ctx }) => {
+      requireAdmin(ctx.req);
+      await setConfig("target_count", input.targetCount.toString());
       return { success: true };
+    })
+  }),
+  vcf: router({
+    generate: publicProcedure.mutation(async ({ ctx }) => {
+      requireAdmin(ctx.req);
+      const contacts = await getContacts();
+      const vcfText = generateVCFContent(contacts);
+      return { vcfText, filename: `contacts_${Date.now()}.vcf` };
     })
   })
 });
@@ -698,10 +619,12 @@ var SDKServer = class {
     if (!user) {
       throw ForbiddenError("User not found");
     }
-    await upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt
-    });
+    if (typeof upsertUser === "function") {
+      await upsertUser({
+        openId: user.openId || "admin",
+        lastSignedIn: signedInAt
+      });
+    }
     return user;
   }
 };

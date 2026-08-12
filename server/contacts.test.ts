@@ -1,194 +1,116 @@
-import { describe, expect, it, beforeEach, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
-import type { User } from "../drizzle/schema";
 
-// Mock database functions
-vi.mock("./db", () => ({
-  createContact: vi.fn(async (name: string, phoneNumber: string) => ({
-    insertId: 1,
+const mockContacts = [
+  {
+    id: 1,
+    name: "John Doe",
+    phone: "+2348134135799",
+    created_at: "2026-08-12T10:00:00.000Z",
+  },
+];
+
+const dbMocks = vi.hoisted(() => ({
+  getContacts: vi.fn(async () => mockContacts),
+  addContact: vi.fn(async (name: string, phone: string) => ({
+    id: 2,
+    name,
+    phone,
+    created_at: "2026-08-12T10:00:00.000Z",
   })),
-  getAllContacts: vi.fn(async () => [
-    {
-      id: 1,
-      name: "John Doe",
-      phoneNumber: "+2348134135799",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-  ]),
-  getContactCount: vi.fn(async () => 1),
-  getConfigValue: vi.fn(async (key: string) => {
-    if (key === "targetCount") return "300";
-    return null;
-  }),
-  setConfigValue: vi.fn(async () => {}),
-  updateContact: vi.fn(async () => {}),
-  deleteContact: vi.fn(async () => {}),
+  updateContact: vi.fn(async (id: number, name: string, phone: string) => ({ id, name, phone })),
+  deleteContact: vi.fn(async () => ({ success: true })),
+  getConfig: vi.fn(async () => "300"),
+  setConfig: vi.fn(async () => ({ key: "target_count", value: "500" })),
 }));
 
-function createAdminContext(): TrpcContext {
-  const admin: User = {
-    id: 1,
-    openId: "admin-user",
-    email: "admin@example.com",
-    name: "Admin User",
-    loginMethod: "manus",
-    role: "admin",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    lastSignedIn: new Date(),
-  };
+vi.mock("./db", () => dbMocks);
 
+vi.mock("./vcf", () => ({
+  generateVCFContent: vi.fn(() => "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:John Doe\r\nTEL;TYPE=CELL:+2348134135799\r\nEND:VCARD\r\n"),
+}));
+
+function createContext(cookie = ""): TrpcContext {
   return {
-    user: admin,
+    user: null,
     req: {
       protocol: "https",
-      headers: {},
+      headers: { cookie },
     } as TrpcContext["req"],
     res: {
+      cookie: vi.fn(),
       clearCookie: vi.fn(),
     } as unknown as TrpcContext["res"],
   };
 }
 
-describe("contacts router", () => {
-  it("should submit a contact with valid data", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
-    const result = await caller.contacts.submit({
-      name: "Jane Smith",
-      phoneNumber: "+2348134135799",
-    });
+describe("CONTACTIFY contact procedures", () => {
+  it("creates a contact with the public form contract", async () => {
+    const caller = appRouter.createCaller(createContext());
+    const result = await caller.contacts.create({ name: "Jane Smith", phone: "+2348134135799" });
 
-    expect(result).toEqual({
-      success: true,
-      totalContacts: expect.any(Number),
-    });
+    expect(result.success).toBe(true);
+    expect(result.contact).toMatchObject({ name: "Jane Smith", phone: "+2348134135799" });
+    expect(dbMocks.addContact).toHaveBeenCalledWith("Jane Smith", "+2348134135799");
   });
 
-  it("should get progress with current and target counts", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
+  it("returns progress using the configured target and Supabase contacts", async () => {
+    const caller = appRouter.createCaller(createContext());
+    const result = await caller.config.get();
 
-    const result = await caller.contacts.getProgress();
-
-    expect(result).toEqual({
-      current: expect.any(Number),
-      target: expect.any(Number),
-      percentage: expect.any(Number),
-    });
-    expect(result.percentage).toBeGreaterThanOrEqual(0);
-    expect(result.percentage).toBeLessThanOrEqual(100);
+    expect(result).toEqual({ targetCount: 300, currentCount: 1 });
   });
 
-  it("should list contacts for admin users", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
+  it("requires the admin cookie for the contact registry", async () => {
+    const caller = appRouter.createCaller(createContext());
+    await expect(caller.contacts.list()).rejects.toThrow("Unauthorized");
 
-    const result = await caller.contacts.list();
-
-    expect(Array.isArray(result)).toBe(true);
-    if (result.length > 0) {
-      expect(result[0]).toHaveProperty("id");
-      expect(result[0]).toHaveProperty("name");
-      expect(result[0]).toHaveProperty("phoneNumber");
-    }
+    const adminCaller = appRouter.createCaller(createContext("contactify_admin=true"));
+    await expect(adminCaller.contacts.list()).resolves.toEqual(mockContacts);
   });
 
-  it("should deny contact list access to non-admin users", async () => {
-    const user: User = {
-      id: 2,
-      openId: "regular-user",
-      email: "user@example.com",
-      name: "Regular User",
-      loginMethod: "manus",
-      role: "user",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      lastSignedIn: new Date(),
-    };
+  it("allows admin contact editing and deletion", async () => {
+    const caller = appRouter.createCaller(createContext("contactify_admin=true"));
+    await caller.contacts.update({ id: 1, name: "Updated Name", phone: "+2348012345678" });
+    await caller.contacts.delete({ id: 1 });
 
-    const ctx: TrpcContext = {
-      user,
-      req: { protocol: "https", headers: {} } as TrpcContext["req"],
-      res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
-    };
-
-    const caller = appRouter.createCaller(ctx);
-
-    try {
-      await caller.contacts.list();
-      expect.fail("Should have thrown FORBIDDEN error");
-    } catch (error: any) {
-      expect(error.code).toBe("FORBIDDEN");
-    }
+    expect(dbMocks.updateContact).toHaveBeenCalledWith(1, "Updated Name", "+2348012345678");
+    expect(dbMocks.deleteContact).toHaveBeenCalledWith(1);
   });
 
-  it("should generate VCF content for admin users", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
+  it("returns a VCF download payload for admins", async () => {
+    const caller = appRouter.createCaller(createContext("contactify_admin=true"));
+    const result = await caller.vcf.generate();
 
-    const result = await caller.contacts.generateVCF();
-
-    expect(result).toHaveProperty("vcfContent");
-    expect(result).toHaveProperty("filename");
-    expect(typeof result.vcfContent).toBe("string");
-    expect(result.vcfContent).toContain("BEGIN:VCARD");
-    expect(result.vcfContent).toContain("END:VCARD");
-    expect(result.filename).toMatch(/^contactify-contacts-\d{4}-\d{2}-\d{2}\.vcf$/);
+    expect(result.vcfText).toContain("BEGIN:VCARD");
+    expect(result.vcfText).toContain("END:VCARD");
+    expect(result.filename).toMatch(/^contacts_\d+\.vcf$/);
   });
 });
 
-describe("config router", () => {
-  it("should get default target count", async () => {
-    const ctx = createAdminContext();
+describe("CONTACTIFY admin authentication", () => {
+  it("sets an admin cookie for the configured password", async () => {
+    const ctx = createContext();
     const caller = appRouter.createCaller(ctx);
 
-    const result = await caller.config.getTargetCount();
-
-    expect(result).toEqual({
-      targetCount: expect.any(Number),
-    });
-    expect(result.targetCount).toBeGreaterThan(0);
+    await expect(caller.auth.login({ password: "25809631" })).resolves.toEqual({ success: true });
+    expect((ctx.res.cookie as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toBe("contactify_admin");
   });
 
-  it("should set target count for admin users", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
-
-    const result = await caller.config.setTargetCount({ targetCount: 500 });
-
-    expect(result).toEqual({ success: true });
+  it("rejects an incorrect password", async () => {
+    const caller = appRouter.createCaller(createContext());
+    await expect(caller.auth.login({ password: "wrong-password" })).rejects.toThrow("Invalid admin password");
   });
 
-  it("should deny target count update to non-admin users", async () => {
-    const user: User = {
-      id: 2,
-      openId: "regular-user",
-      email: "user@example.com",
-      name: "Regular User",
-      loginMethod: "manus",
-      role: "user",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      lastSignedIn: new Date(),
-    };
+  it("returns an admin identity when the admin cookie is present", async () => {
+    const caller = appRouter.createCaller(createContext("contactify_admin=true"));
+    const result = await caller.auth.me();
 
-    const ctx: TrpcContext = {
-      user,
-      req: { protocol: "https", headers: {} } as TrpcContext["req"],
-      res: { clearCookie: vi.fn() } as unknown as TrpcContext["res"],
-    };
-
-    const caller = appRouter.createCaller(ctx);
-
-    try {
-      await caller.config.setTargetCount({ targetCount: 500 });
-      expect.fail("Should have thrown FORBIDDEN error");
-    } catch (error: any) {
-      expect(error.code).toBe("FORBIDDEN");
-    }
+    expect(result?.role).toBe("admin");
   });
 });

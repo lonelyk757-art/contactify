@@ -1,14 +1,13 @@
-// server/vercelApp.ts
-import "dotenv/config";
+// Bundled CONTACTIFY OAuth handler
+
+
+// server/vercelOAuthApp.ts
 import express from "express";
-import { createExpressMiddleware } from "@trpc/server/adapters/express";
 
 // shared/const.ts
 var COOKIE_NAME = "app_session_id";
 var ONE_YEAR_MS = 1e3 * 60 * 60 * 24 * 365;
 var AXIOS_TIMEOUT_MS = 3e4;
-var UNAUTHED_ERR_MSG = "Please login (10001)";
-var NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
 var OAUTH_STATE_COOKIE = "__Host-oauth_state";
 var decodeOAuthState = (state) => {
   let decoded;
@@ -24,6 +23,22 @@ var decodeOAuthState = (state) => {
   }
   return { redirectUri: decoded };
 };
+
+// server/_core/oauth.ts
+import { parse as parseCookieHeader2 } from "cookie";
+
+// server/supabase.ts
+import { createClient } from "@supabase/supabase-js";
+var supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "https://umdpipsprvotdlfmprdq.supabase.co";
+var supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVtZHBpcHNwcnZvdGRsZm1wcmRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYyMjgwNTEsImV4cCI6MjEwMTgwNDA1MX0.9JNowiFAEMfhBW7znteUGpszzi0pnQL9xNJs6pBdxPA";
+var supabase = createClient(supabaseUrl, supabaseKey);
+
+// server/db.ts
+async function upsertUser(user) {
+}
+async function getUserByOpenId(openId) {
+  return null;
+}
 
 // server/_core/cookies.ts
 function isSecureRequest(req) {
@@ -42,431 +57,6 @@ function getSessionCookieOptions(req) {
   };
 }
 
-// server/_core/systemRouter.ts
-import { z } from "zod";
-
-// server/_core/notification.ts
-import { TRPCError } from "@trpc/server";
-
-// server/_core/env.ts
-var ENV = {
-  appId: process.env.VITE_APP_ID ?? "",
-  cookieSecret: process.env.JWT_SECRET ?? "",
-  databaseUrl: process.env.DATABASE_URL ?? "",
-  oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
-  ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
-  isProduction: process.env.NODE_ENV === "production",
-  forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
-  forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? ""
-};
-
-// server/_core/notification.ts
-var TITLE_MAX_LENGTH = 1200;
-var CONTENT_MAX_LENGTH = 2e4;
-var trimValue = (value) => value.trim();
-var isNonEmptyString = (value) => typeof value === "string" && value.trim().length > 0;
-var buildEndpointUrl = (baseUrl) => {
-  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return new URL(
-    "webdevtoken.v1.WebDevService/SendNotification",
-    normalizedBase
-  ).toString();
-};
-var validatePayload = (input) => {
-  if (!isNonEmptyString(input.title)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Notification title is required."
-    });
-  }
-  if (!isNonEmptyString(input.content)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Notification content is required."
-    });
-  }
-  const title = trimValue(input.title);
-  const content = trimValue(input.content);
-  if (title.length > TITLE_MAX_LENGTH) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `Notification title must be at most ${TITLE_MAX_LENGTH} characters.`
-    });
-  }
-  if (content.length > CONTENT_MAX_LENGTH) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `Notification content must be at most ${CONTENT_MAX_LENGTH} characters.`
-    });
-  }
-  return { title, content };
-};
-async function notifyOwner(payload) {
-  const { title, content } = validatePayload(payload);
-  if (!ENV.forgeApiUrl) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Notification service URL is not configured."
-    });
-  }
-  if (!ENV.forgeApiKey) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Notification service API key is not configured."
-    });
-  }
-  const endpoint = buildEndpointUrl(ENV.forgeApiUrl);
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        authorization: `Bearer ${ENV.forgeApiKey}`,
-        "content-type": "application/json",
-        "connect-protocol-version": "1"
-      },
-      body: JSON.stringify({ title, content })
-    });
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.warn(
-        `[Notification] Failed to notify owner (${response.status} ${response.statusText})${detail ? `: ${detail}` : ""}`
-      );
-      return false;
-    }
-    return true;
-  } catch (error) {
-    console.warn("[Notification] Error calling notification service:", error);
-    return false;
-  }
-}
-
-// server/_core/trpc.ts
-import { initTRPC, TRPCError as TRPCError2 } from "@trpc/server";
-import superjson from "superjson";
-var t = initTRPC.context().create({
-  transformer: superjson
-});
-var router = t.router;
-var publicProcedure = t.procedure;
-var requireUser = t.middleware(async (opts) => {
-  const { ctx, next } = opts;
-  if (!ctx.user) {
-    throw new TRPCError2({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
-  }
-  return next({
-    ctx: {
-      ...ctx,
-      user: ctx.user
-    }
-  });
-});
-var protectedProcedure = t.procedure.use(requireUser);
-var adminProcedure = t.procedure.use(
-  t.middleware(async (opts) => {
-    const { ctx, next } = opts;
-    if (!ctx.user || ctx.user.role !== "admin") {
-      throw new TRPCError2({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
-    }
-    return next({
-      ctx: {
-        ...ctx,
-        user: ctx.user
-      }
-    });
-  })
-);
-
-// server/_core/systemRouter.ts
-var systemRouter = router({
-  health: publicProcedure.input(
-    z.object({
-      timestamp: z.number().min(0, "timestamp cannot be negative")
-    })
-  ).query(() => ({
-    ok: true
-  })),
-  notifyOwner: adminProcedure.input(
-    z.object({
-      title: z.string().min(1, "title is required"),
-      content: z.string().min(1, "content is required")
-    })
-  ).mutation(async ({ input }) => {
-    const delivered = await notifyOwner(input);
-    return {
-      success: delivered
-    };
-  })
-});
-
-// server/routers.ts
-import { z as z2 } from "zod";
-
-// server/db.ts
-import { eq, sql } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/mysql2";
-
-// drizzle/schema.ts
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
-var users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
-  id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
-  name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull()
-});
-var contacts = mysqlTable("contacts", {
-  id: int("id").autoincrement().primaryKey(),
-  name: varchar("name", { length: 255 }).notNull(),
-  phoneNumber: varchar("phoneNumber", { length: 20 }).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
-});
-var config = mysqlTable("config", {
-  id: int("id").autoincrement().primaryKey(),
-  key: varchar("key", { length: 255 }).notNull().unique(),
-  value: text("value").notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
-});
-
-// server/db.ts
-var _db = null;
-async function getDb() {
-  if (!_db && process.env.DATABASE_URL) {
-    try {
-      _db = drizzle(process.env.DATABASE_URL);
-    } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
-      _db = null;
-    }
-  }
-  return _db;
-}
-async function upsertUser(user) {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
-  const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
-  }
-  try {
-    const values = {
-      openId: user.openId
-    };
-    const updateSet = {};
-    const textFields = ["name", "email", "loginMethod"];
-    const assignNullable = (field) => {
-      const value = user[field];
-      if (value === void 0) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
-    };
-    textFields.forEach(assignNullable);
-    if (user.lastSignedIn !== void 0) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
-    }
-    if (user.role !== void 0) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = "admin";
-      updateSet.role = "admin";
-    }
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = /* @__PURE__ */ new Date();
-    }
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = /* @__PURE__ */ new Date();
-    }
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
-  }
-}
-async function getUserByOpenId(openId) {
-  const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return void 0;
-  }
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-  return result.length > 0 ? result[0] : void 0;
-}
-async function createContact(name, phoneNumber) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  const result = await db.insert(contacts).values({ name, phoneNumber });
-  return result;
-}
-async function getAllContacts() {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  return await db.select().from(contacts).orderBy(contacts.createdAt);
-}
-async function updateContact(id, name, phoneNumber) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  return await db.update(contacts).set({ name, phoneNumber, updatedAt: /* @__PURE__ */ new Date() }).where(eq(contacts.id, id));
-}
-async function deleteContact(id) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  return await db.delete(contacts).where(eq(contacts.id, id));
-}
-async function getConfigValue(key) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  const result = await db.select().from(config).where(eq(config.key, key)).limit(1);
-  return result.length > 0 ? result[0].value : null;
-}
-async function setConfigValue(key, value) {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  await db.insert(config).values({ key, value }).onDuplicateKeyUpdate({
-    set: { value, updatedAt: /* @__PURE__ */ new Date() }
-  });
-}
-async function getContactCount() {
-  const db = await getDb();
-  if (!db) {
-    throw new Error("Database not available");
-  }
-  const result = await db.select({ count: sql`COUNT(*)`.mapWith(Number) }).from(contacts);
-  return result[0]?.count ?? 0;
-}
-
-// server/vcf.ts
-function generateVCF(contacts2) {
-  const vcfLines = [];
-  contacts2.forEach((contact, index) => {
-    vcfLines.push("BEGIN:VCARD");
-    vcfLines.push("VERSION:3.0");
-    vcfLines.push(`FN:${contact.name}`);
-    vcfLines.push(`N:;${contact.name};;;`);
-    vcfLines.push(`TEL;TYPE=CELL:${contact.phoneNumber}`);
-    vcfLines.push(`UID:contact-${contact.id}-${Date.now()}`);
-    vcfLines.push(`REV:${(/* @__PURE__ */ new Date()).toISOString()}`);
-    vcfLines.push("END:VCARD");
-  });
-  return vcfLines.join("\r\n") + "\r\n";
-}
-function getVCFFilename() {
-  const now = /* @__PURE__ */ new Date();
-  const timestamp2 = now.toISOString().split("T")[0];
-  return `contactify-contacts-${timestamp2}.vcf`;
-}
-
-// server/routers.ts
-import { TRPCError as TRPCError3 } from "@trpc/server";
-var appRouter = router({
-  system: systemRouter,
-  auth: router({
-    me: publicProcedure.query((opts) => opts.ctx.user),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return {
-        success: true
-      };
-    })
-  }),
-  contacts: router({
-    submit: publicProcedure.input(
-      z2.object({
-        name: z2.string().min(1, "Name is required"),
-        phoneNumber: z2.string().min(1, "Phone number is required")
-      })
-    ).mutation(async ({ input }) => {
-      await createContact(input.name, input.phoneNumber);
-      const count = await getContactCount();
-      return { success: true, totalContacts: count };
-    }),
-    getProgress: publicProcedure.query(async () => {
-      const count = await getContactCount();
-      const targetStr = await getConfigValue("targetCount");
-      const target = targetStr ? parseInt(targetStr, 10) : 300;
-      const percentage = Math.round(count / target * 100);
-      return { current: count, target, percentage };
-    }),
-    list: protectedProcedure.query(async ({ ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      return await getAllContacts();
-    }),
-    update: protectedProcedure.input(
-      z2.object({
-        id: z2.number(),
-        name: z2.string().min(1),
-        phoneNumber: z2.string().min(1)
-      })
-    ).mutation(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      await updateContact(input.id, input.name, input.phoneNumber);
-      return { success: true };
-    }),
-    delete: protectedProcedure.input(z2.object({ id: z2.number() })).mutation(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      await deleteContact(input.id);
-      return { success: true };
-    }),
-    generateVCF: protectedProcedure.mutation(async ({ ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      const allContacts = await getAllContacts();
-      const vcfContent = generateVCF(allContacts);
-      const filename = getVCFFilename();
-      return { vcfContent, filename };
-    })
-  }),
-  config: router({
-    getTargetCount: publicProcedure.query(async () => {
-      const value = await getConfigValue("targetCount");
-      return { targetCount: value ? parseInt(value, 10) : 300 };
-    }),
-    setTargetCount: protectedProcedure.input(z2.object({ targetCount: z2.number().min(1) })).mutation(async ({ input, ctx }) => {
-      if (ctx.user?.role !== "admin") {
-        throw new TRPCError3({ code: "FORBIDDEN" });
-      }
-      await setConfigValue("targetCount", input.targetCount.toString());
-      return { success: true };
-    })
-  })
-});
-
 // shared/_core/errors.ts
 var HttpError = class extends Error {
   constructor(statusCode, message) {
@@ -481,7 +71,21 @@ var ForbiddenError = (msg) => new HttpError(403, msg);
 import axios from "axios";
 import { parse as parseCookieHeader } from "cookie";
 import { SignJWT, jwtVerify } from "jose";
-var isNonEmptyString2 = (value) => typeof value === "string" && value.length > 0;
+
+// server/_core/env.ts
+var ENV = {
+  appId: process.env.VITE_APP_ID ?? "",
+  cookieSecret: process.env.JWT_SECRET ?? "",
+  databaseUrl: process.env.DATABASE_URL ?? "",
+  oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
+  ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
+  isProduction: process.env.NODE_ENV === "production",
+  forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
+  forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? ""
+};
+
+// server/_core/sdk.ts
+var isNonEmptyString = (value) => typeof value === "string" && value.length > 0;
 var EXCHANGE_TOKEN_PATH = `/webdev.v1.WebDevAuthPublicService/ExchangeToken`;
 var GET_USER_INFO_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserInfo`;
 var GET_USER_INFO_WITH_JWT_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserInfoWithJwt`;
@@ -622,7 +226,7 @@ var SDKServer = class {
         algorithms: ["HS256"]
       });
       const { openId, appId, name } = payload;
-      if (!isNonEmptyString2(openId) || !isNonEmptyString2(appId) || !isNonEmptyString2(name)) {
+      if (!isNonEmptyString(openId) || !isNonEmptyString(appId) || !isNonEmptyString(name)) {
         console.warn("[Auth] Session payload missing required fields");
         return null;
       }
@@ -698,10 +302,12 @@ var SDKServer = class {
     if (!user) {
       throw ForbiddenError("User not found");
     }
-    await upsertUser({
-      openId: user.openId,
-      lastSignedIn: signedInAt
-    });
+    if (typeof upsertUser === "function") {
+      await upsertUser({
+        openId: user.openId || "admin",
+        lastSignedIn: signedInAt
+      });
+    }
     return user;
   }
 };
@@ -724,29 +330,13 @@ function buildCronUser(userInfo) {
 }
 var sdk = new SDKServer();
 
-// server/_core/context.ts
-async function createContext(opts) {
-  let user = null;
-  try {
-    user = await sdk.authenticateRequest(opts.req);
-  } catch (error) {
-    user = null;
-  }
-  return {
-    req: opts.req,
-    res: opts.res,
-    user
-  };
-}
-
 // server/_core/oauth.ts
-import { parse as parseCookieHeader2 } from "cookie";
 function getQueryParam(req, key) {
   const value = req.query[key];
   return typeof value === "string" ? value : void 0;
 }
-function registerOAuthRoutes(app) {
-  app.get("/api/oauth/callback", async (req, res) => {
+function registerOAuthRoutes(app2) {
+  app2.get("/api/oauth/callback", async (req, res) => {
     const code = getQueryParam(req, "code");
     const state = getQueryParam(req, "state");
     if (!code || !state) {
@@ -788,66 +378,16 @@ function registerOAuthRoutes(app) {
   });
 }
 
-// server/_core/storageProxy.ts
-function registerStorageProxy(app) {
-  app.get("/manus-storage/*", async (req, res) => {
-    const key = req.params[0];
-    if (!key) {
-      res.status(400).send("Missing storage key");
-      return;
-    }
-    if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
-      res.status(500).send("Storage proxy not configured");
-      return;
-    }
-    try {
-      const forgeUrl = new URL(
-        "v1/storage/presign/get",
-        ENV.forgeApiUrl.replace(/\/+$/, "") + "/"
-      );
-      forgeUrl.searchParams.set("path", key);
-      const forgeResp = await fetch(forgeUrl, {
-        headers: { Authorization: `Bearer ${ENV.forgeApiKey}` }
-      });
-      if (!forgeResp.ok) {
-        const body = await forgeResp.text().catch(() => "");
-        console.error(`[StorageProxy] forge error: ${forgeResp.status} ${body}`);
-        res.status(502).send("Storage backend error");
-        return;
-      }
-      const { url } = await forgeResp.json();
-      if (!url) {
-        res.status(502).send("Empty signed URL from backend");
-        return;
-      }
-      res.set("Cache-Control", "no-store");
-      res.redirect(307, url);
-    } catch (err) {
-      console.error("[StorageProxy] failed:", err);
-      res.status(502).send("Storage proxy error");
-    }
-  });
-}
-
-// server/vercelApp.ts
-function createVercelApp() {
-  const app = express();
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  registerStorageProxy(app);
-  registerOAuthRoutes(app);
-  app.use(
-    "/api/trpc",
-    createExpressMiddleware({
-      router: appRouter,
-      createContext
-    })
-  );
+// server/vercelOAuthApp.ts
+var app = express();
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ limit: "1mb", extended: true }));
+registerOAuthRoutes(app);
+function createVercelOAuthApp() {
   return app;
 }
-var vercelApp = createVercelApp();
-var vercelApp_default = vercelApp;
+var vercelOAuthApp_default = app;
 export {
-  createVercelApp,
-  vercelApp_default as default
+  createVercelOAuthApp,
+  vercelOAuthApp_default as default
 };

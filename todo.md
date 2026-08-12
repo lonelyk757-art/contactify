@@ -105,3 +105,99 @@
 - [ ] Update tests for Supabase operations
 - [ ] Update Vercel config and serverless entrypoint for Supabase env variables
 - [ ] Redeploy and verify live Vercel deployment with Supabase backend
+
+## Current Bug Fixes
+- [ ] Reproduce and fix public contact submission failure
+- [ ] Reproduce and fix hidden admin authentication failure
+
+## Current Design Upgrade
+- [ ] Correct the CONTACTIFY logo display and sizing
+- [ ] Add exact footer credit: Built by LONELY
+- [ ] Add professional 3D moving-line background treatment
+- [ ] Improve hero hierarchy, spacing, typography, and visual depth
+- [ ] Preserve WhatsApp group link and mobile responsiveness
+- [ ] Verify the redesigned public page visually on desktop and mobile
+- [ ] Add tests for corrected contact and admin flows
+- [ ] Redeploy and verify the corrected application in production
+- [ ] Save a checkpoint after the bug fix and design upgrade
+- [ ] Deliver the verified CONTACTIFY result to the user
+
+## Current Bug Fixes
+- [x] Reproduce and fix public contact submission failure
+- [x] Reproduce and fix hidden admin authentication failure
+- [x] Enforce the hidden admin cookie on contact registry operations
+- [x] Keep the admin password check server-side
+- [x] Update backend tests to current Supabase router contracts
+
+## Current Design Upgrade
+- [x] Correct the CONTACTIFY logo display and sizing
+- [x] Add exact footer credit: Built by LONELY
+- [x] Add professional 3D moving-line background treatment
+- [x] Improve hero hierarchy, spacing, typography, and visual depth
+- [x] Preserve WhatsApp group link and mobile responsiveness
+- [x] Verify the redesigned public page visually on desktop and hidden admin route
+
+## Validation
+- [x] Run 10 passing backend tests
+- [x] Run TypeScript check
+- [x] Run production build
+- [ ] Redeploy corrected application to Vercel
+- [ ] Verify production contact submission and Supabase persistence
+- [ ] Verify production admin password flow and admin operations
+- [ ] Save a checkpoint after the bug fix and design upgrade
+- [ ] Deliver the verified CONTACTIFY result to the user
+
+## Supabase Migration Corrections
+- [x] Add Supabase createContact compatibility export
+- [x] Add generateVCFContent compatibility export
+- [x] Align frontend calls with current router names and Supabase fields
+- [x] Remove stale active MySQL data access from the Supabase router path
+- [x] Confirm Vercel serverless entrypoint loads the corrected Supabase-backed router
+- [x] Confirm no secrets are exposed in the client bundle
+- [ ] Confirm no secrets are committed to GitHub
+- [ ] Complete final deployment handoff
+- [ ] Report the verified result accurately
+- [ ] Keep the deployment status evidence-based
+- [ ] Finish the bug-fix and design-upgrade handoff
+- [ ] Complete final production validation
+- [ ] Complete the final CONTACTIFY handoff
+- [ ] End the deployment workflow after verification
+
+## Deployment Notes
+- [ ] Verify public contact submission succeeds against Supabase
+- [ ] Verify progress count updates after a successful contact submission
+- [ ] Verify hidden admin page opens at its secret route
+- [ ] Verify admin password login succeeds
+- [ ] Verify admin contact table loads from Supabase
+- [ ] Verify admin contact edit and delete actions
+- [ ] Verify target count configuration
+- [ ] Verify VCF generation and download
+- [ ] Verify professional 3D moving-line visual design
+- [ ] Verify logo display
+- [ ] Verify Built by LONELY credit
+- [ ] Verify WhatsApp join button
+- [ ] Verify responsive layout
+- [ ] Verify production deployment status
+- [ ] Mark only verified items complete
+- [ ] Complete final user handoff
+- [ ] Close the task after verification
+
+## Final Vercel Runtime Repair
+- [x] Rebuild both Vercel serverless handlers from the current Supabase source
+- [x] Wire serverless bundling into the production build script
+- [x] Confirm bundled handlers contain Supabase logic and no stale MySQL dependency
+- [x] Run the complete test suite after the runtime repair
+- [x] Verify local public submission and hidden admin login flows
+- [ ] Push the final runtime repair to the public GitHub repository
+- [ ] Confirm Vercel production environment variables are configured
+- [ ] Verify live contact submission, admin login, VCF export, and progress updates
+- [ ] Save the final verified checkpoint and complete the handoff
+
+## Browser Flow Coverage Gap
+- [x] Submit the public CONTACTIFY form locally through the browser and verify success feedback, Supabase persistence, and progress refresh
+- [x] Verify the submitted contact appears in the hidden admin registry and remove the temporary QA record
+
+## Public Repository Credential Hygiene
+- [ ] Remove the committed Supabase credential block from vercel.json
+- [ ] Document the exact Vercel production environment variables without embedding their values
+- [ ] Re-audit the complete tracked diff for secrets before pushing

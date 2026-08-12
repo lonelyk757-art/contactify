@@ -5,190 +5,93 @@ import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { MessageCircle } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, MessageCircle, Sparkles, Users } from "lucide-react";
 
 const LOGO_URL = "/manus-storage/contactify-logo_a5f180bc.png";
 const WHATSAPP_GROUP = "https://chat.whatsapp.com/E6XkvRDLJa62gsFmc1v1Sx";
 
+function LogoMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  const [failed, setFailed] = useState(false);
+  const classes = size === "sm" ? "h-9 w-9 rounded-xl" : size === "lg" ? "h-24 w-24 rounded-[1.75rem]" : "h-12 w-12 rounded-2xl";
+  if (failed) return <div className={`${classes} logo-fallback`} aria-label="CONTACTIFY logo">C</div>;
+  return <img src={LOGO_URL} alt="CONTACTIFY logo" className={`${classes} object-cover shadow-2xl shadow-cyan-500/20`} onError={() => setFailed(true)} />;
+}
+
 export default function Home() {
   const [name, setName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [phone, setPhone] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const { data: progressData, refetch: refetchProgress } =
-    trpc.config.get.useQuery();
+  const { data: progressData, refetch: refetchProgress } = trpc.config.get.useQuery();
   const submitMutation = trpc.contacts.create.useMutation();
+  const current = progressData?.currentCount ?? 0;
+  const target = progressData?.targetCount ?? 300;
+  const percentage = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!name.trim() || !phoneNumber.trim()) {
-      toast.error("Please fill in all fields");
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const cleanName = name.trim();
+    const cleanPhone = phone.replace(/[\s()-]/g, "");
+    if (!cleanName || !cleanPhone) {
+      toast.error("Please complete your name and phone number");
       return;
     }
-
-    // Validate phone number format (must start with + and contain 10-15 digits)
-    const cleanPhone = phoneNumber.replace(/\s/g, "");
-    if (!cleanPhone.startsWith("+") || !/^\+\d{10,15}$/.test(cleanPhone)) {
-      toast.error("Please enter a valid phone number with country code (e.g., +234...)");
+    if (!/^\+\d{10,15}$/.test(cleanPhone)) {
+      toast.error("Use a valid phone number with country code, for example +2348134135799");
       return;
     }
-
     setIsSubmitting(true);
     try {
-      await submitMutation.mutateAsync({ name, phone: phoneNumber });
-      toast.success("Contact added successfully!");
+      await submitMutation.mutateAsync({ name: cleanName, phone: cleanPhone });
+      toast.success("Your contact was added successfully");
       setName("");
-      setPhoneNumber("");
+      setPhone("");
       await refetchProgress();
     } catch (error) {
-      toast.error("Failed to add contact. Please try again.");
-      console.error(error);
+      console.error("[CONTACTIFY] contact submission failed", error);
+      toast.error("We could not save your contact. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const current = progressData?.currentCount ?? 0;
-  const target = progressData?.targetCount ?? 300;
-  const percentage = Math.min(100, Math.round((current / target) * 100));
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white">
-      {/* Header */}
-      <header className="border-b border-slate-700/50 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img
-              src={LOGO_URL}
-              alt="CONTACTIFY"
-              className="w-10 h-10 rounded-lg"
-            />
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
-              CONTACTIFY
-            </h1>
-          </div>
-          <a
-            href={WHATSAPP_GROUP}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-semibold transition-colors"
-          >
-            <MessageCircle size={18} />
-            Join Group
-          </a>
+    <div className="relative min-h-screen overflow-hidden bg-[#070b18] text-white">
+      <div className="motion-stage" aria-hidden="true"><div className="motion-grid" /><div className="motion-orbit motion-orbit-one" /><div className="motion-orbit motion-orbit-two" /></div>
+      <header className="relative z-20 border-b border-white/10 bg-[#070b18]/75 backdrop-blur-xl">
+        <div className="container flex items-center justify-between py-4">
+          <a href="/" className="flex items-center gap-3" aria-label="CONTACTIFY home"><LogoMark size="sm" /><div><p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-cyan-300">The contact layer</p><span className="text-xl font-black tracking-tight">CONTACTIFY</span></div></a>
+          <a href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm font-bold text-emerald-200 transition hover:-translate-y-0.5 hover:bg-emerald-300/20"><MessageCircle size={17} /> <span className="hidden sm:inline">Join WhatsApp</span><ArrowUpRight size={15} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></a>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-20">
-        {/* Hero Section */}
-        <section className="text-center mb-20">
-          <div className="mb-8 flex justify-center">
-            <img
-              src={LOGO_URL}
-              alt="CONTACTIFY Logo"
-              className="w-32 h-32 rounded-2xl shadow-2xl"
-            />
+      <main className="relative z-10 container pb-20 pt-12 md:pt-20">
+        <section className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="max-w-3xl">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-cyan-200"><Sparkles size={14} /> Simple. Secure. Connected.</div>
+            <h1 className="max-w-4xl text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-8xl">Turn every connection into a <span className="hero-gradient">network.</span></h1>
+            <p className="mt-7 max-w-2xl text-lg leading-8 text-slate-300 md:text-xl">CONTACTIFY is a clean, focused way to collect trusted contacts and move them into one portable VCF file—without the clutter.</p>
+            <div className="mt-8 flex flex-wrap gap-3"><a href="#register"><Button className="h-12 rounded-full bg-cyan-300 px-6 font-bold text-slate-950 hover:bg-cyan-200">Add your contact <ArrowUpRight size={17} /></Button></a><a href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer"><Button variant="outline" className="h-12 rounded-full border-white/15 bg-white/5 px-6 text-white hover:bg-white/10"><MessageCircle size={17} /> Join the group</Button></a></div>
+            <div className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-slate-400"><span className="inline-flex items-center gap-2"><CheckCircle2 size={16} className="text-cyan-300" /> Country-code validation</span><span className="inline-flex items-center gap-2"><CheckCircle2 size={16} className="text-cyan-300" /> Portable VCF export</span><span className="inline-flex items-center gap-2"><CheckCircle2 size={16} className="text-cyan-300" /> Supabase-backed</span></div>
           </div>
-          <h2 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
-            Grow Your{" "}
-            <span className="bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
-              WhatsApp Status
-            </span>{" "}
-            Views
-          </h2>
-          <p className="text-xl text-slate-300 mb-8 max-w-2xl mx-auto">
-            Join an automated platform that secures your contact information.
-            Connect with us through our WhatsApp Group for updates and file
-            delivery.
-          </p>
-          <a
-            href={WHATSAPP_GROUP}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-cyan-400 to-cyan-500 hover:from-cyan-500 hover:to-cyan-600 text-slate-900 rounded-xl font-bold text-lg transition-all transform hover:scale-105"
-          >
-            <MessageCircle size={24} />
-            Join WhatsApp Group
-          </a>
+          <div className="relative mx-auto w-full max-w-md lg:ml-auto">
+            <div className="glass-panel relative overflow-hidden rounded-[2rem] p-6 shadow-2xl shadow-cyan-950/40 md:p-8">
+              <div className="absolute -right-20 -top-20 h-48 w-48 rounded-full bg-cyan-400/20 blur-3xl" />
+              <div className="relative flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">Live network pulse</p><p className="mt-2 text-3xl font-black">{current} <span className="text-lg text-slate-500">/ {target}</span></p></div><div className="grid h-14 w-14 place-items-center rounded-2xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200"><Users size={24} /></div></div>
+              <div className="relative mt-8"><div className="mb-3 flex items-center justify-between text-sm"><span className="text-slate-400">Collection progress</span><span className="font-semibold text-cyan-200">{percentage}%</span></div><Progress value={percentage} className="h-2 bg-white/10" /></div>
+              <div className="relative mt-8 grid grid-cols-2 gap-3"><div className="rounded-2xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-500">Goal</p><p className="mt-1 text-lg font-bold text-white">{target} contacts</p></div><div className="rounded-2xl border border-white/10 bg-white/5 p-4"><p className="text-xs text-slate-500">Output</p><p className="mt-1 text-lg font-bold text-white">.VCF ready</p></div></div>
+              <div className="relative mt-8 flex items-center gap-3 rounded-2xl border border-cyan-300/15 bg-cyan-300/5 p-4 text-sm text-slate-300"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-cyan-300" /> Your network is moving forward.
+              </div>
+            </div>
+          </div>
         </section>
 
-        {/* Progress Section */}
-        <section className="mb-20 max-w-md mx-auto">
-          <Card className="bg-slate-800/50 border-slate-700/50 backdrop-blur p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-2 h-2 bg-cyan-400 rounded-full"></div>
-              <h3 className="text-lg font-semibold text-slate-200">
-                VCF Upload Progress
-              </h3>
-            </div>
-            <div className="mb-4">
-              <div className="text-4xl font-bold mb-2">
-                <span className="text-cyan-400">{current}</span>
-                <span className="text-slate-400 text-2xl"> / {target}</span>
-              </div>
-              <p className="text-slate-400">{percentage}% complete</p>
-            </div>
-            <Progress value={percentage} className="h-2" />
-          </Card>
-        </section>
-
-        {/* Contact Form Section */}
-        <section className="max-w-md mx-auto">
-          <Card className="bg-slate-800/50 border-slate-700/50 backdrop-blur p-8">
-            <h3 className="text-2xl font-bold mb-6 text-slate-100">
-              Register Contact
-            </h3>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Name
-                </label>
-                <Input
-                  type="text"
-                  placeholder="Enter your name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  disabled={isSubmitting}
-                  className="bg-slate-700/50 border-slate-600 text-white placeholder:text-slate-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Phone Number
-                </label>
-                <Input
-                  type="tel"
-                  placeholder="+2348134135799"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  disabled={isSubmitting}
-                  className="bg-slate-700/50 border-slate-600 text-white placeholder:text-slate-500"
-                />
-                <p className="text-xs text-slate-400 mt-1">
-                  Include country code (e.g. +234)
-                </p>
-              </div>
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-gradient-to-r from-cyan-500 to-purple-500 hover:from-cyan-600 hover:to-purple-600 text-white font-bold py-2 rounded-lg transition-all"
-              >
-                {isSubmitting ? "Adding..." : "+ ADD CONTACT"}
-              </Button>
-            </form>
-          </Card>
+        <section className="mt-20 grid gap-6 lg:grid-cols-[0.75fr_1.25fr]" id="register">
+          <div className="glass-panel rounded-[2rem] p-7 md:p-9"><div className="mb-6 flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-300/10 text-cyan-200">01</span><div><p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">Add your details</p><h2 className="text-2xl font-bold">Join the network</h2></div></div><p className="mb-7 leading-7 text-slate-400">Enter your name and phone number with country code. Your details are collected only for the CONTACTIFY VCF network.</p><form onSubmit={handleSubmit} className="space-y-4"><div><label className="mb-2 block text-sm font-medium text-slate-300" htmlFor="contact-name">Full name</label><Input id="contact-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Lonely K" disabled={isSubmitting} className="h-12 border-white/10 bg-white/5 text-white placeholder:text-slate-600" /></div><div><label className="mb-2 block text-sm font-medium text-slate-300" htmlFor="contact-phone">Phone number</label><Input id="contact-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+2348134135799" disabled={isSubmitting} className="h-12 border-white/10 bg-white/5 text-white placeholder:text-slate-600" /><p className="mt-2 text-xs text-slate-500">Use + followed by 10–15 digits.</p></div><Button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-xl bg-white font-bold text-slate-950 hover:bg-cyan-50">{isSubmitting ? "Saving contact…" : "Add contact"}<ArrowUpRight size={17} /></Button></form></div>
+          <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-cyan-300/15 via-slate-950/60 to-purple-500/15 p-7 md:p-9"><div className="absolute -bottom-20 -right-20 h-64 w-64 rounded-full bg-purple-400/20 blur-3xl" /><div className="relative flex h-full flex-col justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.22em] text-purple-200">02 · Stay connected</p><h2 className="mt-3 max-w-lg text-3xl font-black tracking-tight md:text-5xl">One clean list. One portable file.</h2><p className="mt-5 max-w-xl leading-7 text-slate-300">Join the WhatsApp group for updates and keep your contact network ready wherever the next conversation happens.</p></div><div className="relative mt-12 flex flex-wrap items-center gap-3"><a href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer"><Button className="rounded-full bg-emerald-300 font-bold text-slate-950 hover:bg-emerald-200"><MessageCircle size={17} /> Join WhatsApp group</Button></a><span className="text-sm text-slate-500">Fast, focused, and ready to move.</span></div></div></div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-700/50 mt-20 py-8 text-center text-slate-400">
-        <p>
-          © 2026 CONTACTIFY. Built with ❤️ by{" "}
-          <span className="text-slate-300">Your Team</span>
-        </p>
-      </footer>
+      <footer className="relative z-10 border-t border-white/10 bg-slate-950/40 py-8"><div className="container flex flex-col items-center justify-between gap-3 text-sm text-slate-500 sm:flex-row"><p>© 2026 CONTACTIFY. Built by <span className="font-semibold text-slate-300">LONELY</span>.</p><p className="inline-flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-cyan-300" /> Contact network active</p></div></footer>
     </div>
   );
 }

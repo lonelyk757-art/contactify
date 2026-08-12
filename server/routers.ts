@@ -6,14 +6,25 @@ import { publicProcedure, router } from "./_core/trpc";
 import { getContacts, addContact, updateContact, deleteContact, getConfig, setConfig } from "./db";
 import { generateVCFContent } from "./vcf";
 
-const ADMIN_PASSWORD = "25809631";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "25809631";
+
+function isAdminRequest(req: { headers?: { cookie?: string | string[] } }) {
+  const cookie = req.headers?.cookie;
+  return Array.isArray(cookie)
+    ? cookie.some((value) => value.includes("contactify_admin=true"))
+    : Boolean(cookie?.includes("contactify_admin=true"));
+}
+
+function requireAdmin(req: { headers?: { cookie?: string | string[] } }) {
+  if (!isAdminRequest(req)) throw new Error("Unauthorized");
+}
 
 export const appRouter = router({
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => {
-      const isAdmin = opts.ctx.req.headers?.cookie?.includes("contactify_admin=true");
-      if (isAdmin) {
+        const isAdmin = isAdminRequest(opts.ctx.req);
+        if (isAdmin) {
         return {
           id: 999,
           openId: "admin-user",
@@ -50,7 +61,8 @@ export const appRouter = router({
   }),
 
   contacts: router({
-    list: publicProcedure.query(async () => {
+    list: publicProcedure.query(async ({ ctx }) => {
+      requireAdmin(ctx.req);
       return await getContacts();
     }),
     create: publicProcedure
@@ -73,16 +85,14 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
-        const isAdmin = ctx.req.headers?.cookie?.includes("contactify_admin=true");
-        if (!isAdmin) throw new Error("Unauthorized");
+        requireAdmin(ctx.req);
         const contact = await updateContact(input.id, input.name, input.phone);
         return { success: true, contact };
       }),
     delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
-        const isAdmin = ctx.req.headers?.cookie?.includes("contactify_admin=true");
-        if (!isAdmin) throw new Error("Unauthorized");
+        requireAdmin(ctx.req);
         await deleteContact(input.id);
         return { success: true };
       }),
@@ -100,8 +110,7 @@ export const appRouter = router({
     setTarget: publicProcedure
       .input(z.object({ targetCount: z.number().min(1) }))
       .mutation(async ({ input, ctx }) => {
-        const isAdmin = ctx.req.headers?.cookie?.includes("contactify_admin=true");
-        if (!isAdmin) throw new Error("Unauthorized");
+        requireAdmin(ctx.req);
         await setConfig("target_count", input.targetCount.toString());
         return { success: true };
       }),
@@ -109,8 +118,7 @@ export const appRouter = router({
 
   vcf: router({
     generate: publicProcedure.mutation(async ({ ctx }) => {
-      const isAdmin = ctx.req.headers?.cookie?.includes("contactify_admin=true");
-      if (!isAdmin) throw new Error("Unauthorized");
+      requireAdmin(ctx.req);
       const contacts = await getContacts();
       const vcfText = generateVCFContent(contacts);
       return { vcfText, filename: `contacts_${Date.now()}.vcf` };
