@@ -26,11 +26,11 @@ export default function AdminPanel() {
     trpc.contacts.list.useQuery(undefined, {
       enabled: user?.role === "admin",
     });
-  const { data: configData } = trpc.config.getTargetCount.useQuery();
+  const { data: configData } = trpc.config.get.useQuery();
   const updateMutation = trpc.contacts.update.useMutation();
   const deleteMutation = trpc.contacts.delete.useMutation();
-  const setTargetMutation = trpc.config.setTargetCount.useMutation();
-  const generateVCFMutation = trpc.contacts.generateVCF.useMutation();
+  const setTargetMutation = trpc.config.setTarget.useMutation();
+  const generateVCFMutation = trpc.vcf.generate.useMutation();
   const logoutMutation = trpc.auth.logout.useMutation();
 
   // Redirect if not authenticated or not admin
@@ -59,7 +59,7 @@ export default function AdminPanel() {
       await updateMutation.mutateAsync({
         id: editingId,
         name: editName,
-        phoneNumber: editPhone,
+        phone: editPhone,
       });
       toast.success("Contact updated successfully");
       setEditingId(null);
@@ -94,11 +94,11 @@ export default function AdminPanel() {
 
   const handleDownloadVCF = async () => {
     try {
-      const { vcfContent, filename } = await generateVCFMutation.mutateAsync();
+      const { vcfText, filename } = await generateVCFMutation.mutateAsync();
       const element = document.createElement("a");
       element.setAttribute(
         "href",
-        "data:text/vcard;charset=utf-8," + encodeURIComponent(vcfContent)
+        "data:text/vcard;charset=utf-8," + encodeURIComponent(vcfText)
       );
       element.setAttribute("download", filename);
       element.style.display = "none";

@@ -16,8 +16,8 @@ export default function Home() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { data: progressData, refetch: refetchProgress } =
-    trpc.contacts.getProgress.useQuery();
-  const submitMutation = trpc.contacts.submit.useMutation();
+    trpc.config.get.useQuery();
+  const submitMutation = trpc.contacts.create.useMutation();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,7 +36,7 @@ export default function Home() {
 
     setIsSubmitting(true);
     try {
-      await submitMutation.mutateAsync({ name, phoneNumber });
+      await submitMutation.mutateAsync({ name, phone: phoneNumber });
       toast.success("Contact added successfully!");
       setName("");
       setPhoneNumber("");
@@ -49,9 +49,9 @@ export default function Home() {
     }
   };
 
-  const current = progressData?.current ?? 0;
-  const target = progressData?.target ?? 300;
-  const percentage = progressData?.percentage ?? 0;
+  const current = progressData?.currentCount ?? 0;
+  const target = progressData?.targetCount ?? 300;
+  const percentage = Math.min(100, Math.round((current / target) * 100));
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 text-white">

@@ -95,3 +95,13 @@
 - Keep secrets out of committed files.
 - Do not mark production contact flows complete until DATABASE_URL is configured and tested.
 - Report the verified Vercel URL and remaining setup requirement.
+
+## Supabase-Only Migration (Password: 25809631)
+- [ ] Inspect Supabase MCP projects and configure Supabase client
+- [ ] Create Supabase SQL migration for contacts and config tables
+- [ ] Replace Drizzle/MySQL helpers with Supabase JS client queries
+- [ ] Implement secure password-protected admin authentication (password: 25809631)
+- [ ] Update frontend admin panel login and session handling
+- [ ] Update tests for Supabase operations
+- [ ] Update Vercel config and serverless entrypoint for Supabase env variables
+- [ ] Redeploy and verify live Vercel deployment with Supabase backend
