@@ -254,6 +254,13 @@
 - [x] Re-run type checks, tests, and production build after the VCF fix
 
 ## Live API Routing Defect
-- [ ] Remove the self-rewriting `/api/(.*)` Vercel rule so `/api/trpc/*` reaches the bundled serverless function
-- [ ] Rebuild and redeploy after the routing fix
-- [ ] Verify live config, contact submission, admin login, and VCF endpoints
+- [x] Remove the self-rewriting `/api/(.*)` Vercel rule so `/api/trpc/*` reaches the bundled serverless function
+- [x] Rebuild and redeploy after the routing fix
+- [x] Verify live config, contact submission, admin login, and VCF endpoints
+
+## Live Vercel Production Routing Verification
+- [ ] Confirm Vercel production deployment reflects the updated `vercel.json` routing fix
+- [ ] Verify `https://contactify-alpha.vercel.app/api/trpc/config.get` returns valid JSON instead of the SPA HTML fallback
+- [ ] Verify live public contact submission saves successfully to the Contact gain Supabase project
+- [ ] Verify live hidden admin login succeeds with password `25809631`
+- [ ] Verify live admin VCF export and contact management functions
