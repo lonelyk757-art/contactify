@@ -102,9 +102,11 @@ export const appRouter = router({
   config: router({
     get: publicProcedure.query(async () => {
       const targetStr = await getConfig("target_count", "300");
+      const whatsappLink = await getConfig("whatsapp_link", "https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0");
       const contacts = await getContacts();
       return {
         targetCount: parseInt(targetStr, 10) || 300,
+        whatsappLink,
         currentCount: contacts.length,
       };
     }),
@@ -113,6 +115,18 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         requireAdmin(ctx.req);
         await setConfig("target_count", input.targetCount.toString());
+        return { success: true };
+      }),
+    setWhatsappLink: publicProcedure
+      .input(z.object({
+        whatsappLink: z.string().url("Enter a valid URL").refine(
+          (value) => value.startsWith("https://chat.whatsapp.com/"),
+          "Use a WhatsApp invite URL"
+        ),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        requireAdmin(ctx.req);
+        await setConfig("whatsapp_link", input.whatsappLink);
         return { success: true };
       }),
   }),

@@ -21,8 +21,11 @@ const dbMocks = vi.hoisted(() => ({
   })),
   updateContact: vi.fn(async (id: number, name: string, phone: string) => ({ id, name, phone })),
   deleteContact: vi.fn(async () => ({ success: true })),
-  getConfig: vi.fn(async () => "300"),
-  setConfig: vi.fn(async () => ({ key: "target_count", value: "500" })),
+  getConfig: vi.fn(async (key: string, defaultValue = "300") => {
+    if (key === "target_count") return "300";
+    return defaultValue;
+  }),
+  setConfig: vi.fn(async (key: string, value: string) => ({ key, value })),
 }));
 
 vi.mock("./db", () => dbMocks);
@@ -63,7 +66,31 @@ describe("CONTACTIFY contact procedures", () => {
     const caller = appRouter.createCaller(createContext());
     const result = await caller.config.get();
 
-    expect(result).toEqual({ targetCount: 300, currentCount: 1 });
+    expect(result).toEqual({
+      targetCount: 300,
+      whatsappLink: "https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0",
+      currentCount: 1,
+    });
+  });
+
+  it("allows an admin to update the WhatsApp group link", async () => {
+    const adminCaller = appRouter.createCaller(createContext("contactify_admin=true"));
+    await expect(adminCaller.config.setWhatsappLink({
+      whatsappLink: "https://chat.whatsapp.com/new-invite",
+    })).resolves.toEqual({ success: true });
+    expect(dbMocks.setConfig).toHaveBeenCalledWith("whatsapp_link", "https://chat.whatsapp.com/new-invite");
+  });
+
+  it("rejects WhatsApp link updates without admin access or with a non-WhatsApp URL", async () => {
+    const caller = appRouter.createCaller(createContext());
+    await expect(caller.config.setWhatsappLink({
+      whatsappLink: "https://chat.whatsapp.com/new-invite",
+    })).rejects.toThrow("Unauthorized");
+
+    const adminCaller = appRouter.createCaller(createContext("contactify_admin=true"));
+    await expect(adminCaller.config.setWhatsappLink({
+      whatsappLink: "https://example.com/invite",
+    })).rejects.toThrow();
   });
 
   it("requires the admin cookie for the contact registry", async () => {

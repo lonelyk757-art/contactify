@@ -24,7 +24,9 @@ export default function AdminPanel() {
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [targetCount, setTargetCount] = useState(300);
+  const [whatsappLink, setWhatsappLink] = useState("");
   const [isUpdatingTarget, setIsUpdatingTarget] = useState(false);
+  const [isUpdatingWhatsapp, setIsUpdatingWhatsapp] = useState(false);
 
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: async () => {
@@ -47,6 +49,7 @@ export default function AdminPanel() {
   const updateMutation = trpc.contacts.update.useMutation();
   const deleteMutation = trpc.contacts.delete.useMutation();
   const setTargetMutation = trpc.config.setTarget.useMutation();
+  const setWhatsappLinkMutation = trpc.config.setWhatsappLink.useMutation();
   const generateVCFMutation = trpc.vcf.generate.useMutation();
   const logoutMutation = trpc.auth.logout.useMutation();
 
@@ -58,6 +61,7 @@ export default function AdminPanel() {
 
   useEffect(() => {
     if (configData?.targetCount) setTargetCount(configData.targetCount);
+    if (configData?.whatsappLink) setWhatsappLink(configData.whatsappLink);
   }, [configData]);
 
   const handleLogin = async (event: React.FormEvent) => {
@@ -108,6 +112,24 @@ export default function AdminPanel() {
       toast.error("Failed to update target count");
     } finally {
       setIsUpdatingTarget(false);
+    }
+  };
+
+  const handleUpdateWhatsapp = async () => {
+    const trimmedLink = whatsappLink.trim();
+    if (!trimmedLink.startsWith("https://chat.whatsapp.com/")) {
+      toast.error("Use a valid WhatsApp invite link");
+      return;
+    }
+    setIsUpdatingWhatsapp(true);
+    try {
+      await setWhatsappLinkMutation.mutateAsync({ whatsappLink: trimmedLink });
+      toast.success("WhatsApp group link updated");
+      await utils.config.get.invalidate();
+    } catch {
+      toast.error("Failed to update WhatsApp group link");
+    } finally {
+      setIsUpdatingWhatsapp(false);
     }
   };
 
@@ -213,6 +235,15 @@ export default function AdminPanel() {
                   <p className="mt-3 text-sm text-slate-500">The public progress meter is currently {configData?.currentCount || contacts?.length || 0} / {targetCount}.</p>
                 </>
               )}
+            </Card>
+            <Card className="border-white/10 bg-slate-950/65 p-6 text-white backdrop-blur-xl">
+              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">Public settings</p>
+              <h3 className="mt-2 text-2xl font-bold">WhatsApp group link</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-400">Change the invite destination used by every public Join WhatsApp button.</p>
+              <div className="mt-4 space-y-3">
+                <Input value={whatsappLink} onChange={(event) => setWhatsappLink(event.target.value)} placeholder="https://chat.whatsapp.com/..." className="h-12 border-white/10 bg-white/5 text-white placeholder:text-slate-600" aria-label="WhatsApp group invite link" />
+                <Button onClick={handleUpdateWhatsapp} disabled={isUpdatingWhatsapp || !whatsappLink.trim()} className="h-11 w-full bg-emerald-300 font-bold text-slate-950 hover:bg-emerald-200">{isUpdatingWhatsapp ? "Saving link…" : "Save WhatsApp link"}</Button>
+              </div>
             </Card>
             <Card className="border-white/10 bg-gradient-to-br from-cyan-400/15 to-purple-500/15 p-6 text-white backdrop-blur-xl"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-200">Export center</p><h3 className="mt-2 text-2xl font-bold">Ready to move your contacts?</h3><p className="mt-2 text-sm leading-6 text-slate-300">Generate a standards-compliant VCF file from the current Supabase contact list.</p><Button onClick={handleDownloadVCF} className="mt-5 bg-white font-bold text-slate-950 hover:bg-cyan-50"><Download size={17} /> Download VCF file</Button></Card>
           </div>

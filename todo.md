@@ -293,3 +293,10 @@
 - [x] Replace every CONTACTIFY WhatsApp group link with https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0
 - [x] Verify the updated link in the public UI and pass build/tests
 - [x] Save a checkpoint containing the updated WhatsApp link
+
+## Admin WhatsApp Group Link Settings
+- [x] Add whatsapp_link column or configuration record in Supabase config table
+- [x] Extend tRPC config router to support updating the WhatsApp group link
+- [x] Add an admin settings card in the hidden admin panel to view and update the WhatsApp link
+- [x] Fetch the saved WhatsApp link dynamically on the public landing page
+- [x] Write vitest tests for WhatsApp link configuration and verify all tests pass
