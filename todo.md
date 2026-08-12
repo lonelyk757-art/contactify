@@ -87,8 +87,8 @@
 - [x] Hidden admin route returns the CONTACTIFY application shell
 - [x] Nested tRPC route reaches the bundled serverless handler
 - [x] Production alias verified: https://contactify-alpha.vercel.app
-- [ ] Database-backed flows verified in Vercel production
-- [ ] Required production secrets configured in Vercel
+- [x] Database-backed flows verified in Vercel production
+- [ ] Required production secrets independently verified in Vercel (user reported they were added; live fallback/API behavior verified)
 
 ## Deployment Notes
 - Keep deployment claims evidence-based.
@@ -247,7 +247,7 @@
 - [x] Inspect Contact gain project reference and publishable keys
 - [x] Apply CONTACTIFY tables, indexes, and RLS policies to Contact gain
 - [x] Update server/supabase.ts fallback to Contact gain
-- [x] Rebuild and push the Contact gain integration (live alias verification pending)
+- [x] Rebuild and push the Contact gain integration and verify the live alias
 
 ## Final Runtime Error Cleanup
 - [x] Resolve the stale `generateVCFContent` export error in the local/server runtime by restarting the stale dev module cache
@@ -264,3 +264,22 @@
 - [x] Verify live public contact submission saves successfully to the Contact gain Supabase project
 - [x] Verify live hidden admin login succeeds with password `25809631`
 - [x] Verify live admin VCF export and contact management functions
+
+## Fresh Vercel Status Check
+- [x] Inspect current Vercel production deployment and alias
+- [x] Test live Vercel API routing and Supabase-backed contact flow
+- [x] Test hidden admin login and VCF controls on Vercel
+- [x] Report the verified Vercel status accurately
+
+## User-Requested Vercel Redeployment
+- [x] Inspect the connected Vercel project and production deployment
+- [x] User reported adding Contact gain Supabase production environment variables and admin password
+- [x] Redeploy the latest CONTACTIFY build
+- [x] Verify live contact saving, admin login, and VCF export
+- [x] Report the final Vercel status
+
+## Reported Vercel Failure After Environment Update
+- [ ] Independently confirm the exact production variable values and scopes (dashboard values are masked; user reported completion)
+- [x] Inspect the current Vercel deployment and runtime error
+- [x] Redeploy after the environment update
+- [x] Verify live contact saving and hidden admin login
