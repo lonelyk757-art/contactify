@@ -5,10 +5,6 @@
   "outputDirectory": "dist/public",
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/(.*)"
-    },
-    {
       "source": "/admin-x9k2",
       "destination": "/index.html"
     },
