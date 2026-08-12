@@ -198,6 +198,41 @@
 - [x] Verify the submitted contact appears in the hidden admin registry and remove the temporary QA record
 
 ## Public Repository Credential Hygiene
-- [ ] Remove the committed Supabase credential block from vercel.json
-- [ ] Document the exact Vercel production environment variables without embedding their values
+- [x] Remove the committed Supabase credential block from vercel.json
+- [x] Document the exact Vercel production environment variables without embedding their values
 - [ ] Re-audit the complete tracked diff for secrets before pushing
+
+## Vercel Production Configuration
+- [ ] Retrieve the connected Supabase production URL and server key without exposing the secret
+- [ ] Add SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and ADMIN_PASSWORD to CONTACTIFY's Vercel production environment
+- [ ] Trigger a fresh Vercel production deployment from the corrected repository
+- [ ] Verify the live public contact flow and progress response
+- [ ] Verify the live hidden admin login, registry, target setting, and VCF export readiness
+
+## Verified Gaps Resolution Plan
+- [x] Push the corrected Vercel routing/build/runtime-fix commits to github/main and confirm remote SHA matches local main
+- [ ] Configure Vercel production env vars successfully (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ADMIN_PASSWORD)
+- [ ] Trigger a new production deployment from the corrected source and confirm deployment ID/timestamp changed
+- [ ] Re-test live contact submission end-to-end and verify progress count updates after a successful save
+- [ ] Re-test live admin login with 25809631, then verify registry load, target update, and VCF export
+- [ ] Run and capture a final public-repo secret audit on the exact code pushed to GitHub
+
+## Fresh Supabase Project / Production Reconfiguration
+- [x] Pause NEXA AI and create a new contactify-prod Supabase project after the organization reached its two-active-free-project limit
+- [x] Apply CONTACTIFY contacts and config schema to the selected Supabase project
+- [x] Retrieve the selected project URL and required production API credentials (publishable key only; service-role key not exposed)
+- [ ] Update CONTACTIFY Vercel production environment variables to the selected project
+- [ ] Redeploy and verify the live public contact-save flow
+- [ ] Verify the live hidden admin password flow and VCF controls
+- [ ] Document the selected project and any remaining Supabase security advisories
+
+## Confirmed Fresh Project Migration
+- [x] Pause the existing NEXA AI Supabase project as explicitly confirmed by the user
+- [x] Wait for the Supabase active-project limit to update
+- [x] Create a new contactify-prod Supabase project
+- [x] Apply the CONTACTIFY schema and initial target configuration to the new project
+- [ ] Configure Vercel with the new project credentials
+- [ ] Redeploy and verify contact save, admin access, and VCF export
+
+- [x] Update the Supabase fallback URL and publishable anon key to the fresh contactify-prod project without committing a service-role key
+- [x] Rebuild the updated production bundle so Vercel can use the fresh project even before manual secret entry
