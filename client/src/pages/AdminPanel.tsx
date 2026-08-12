@@ -3,29 +3,16 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ContactifyLogo } from "@/components/ContactifyLogo";
+import DashboardLayout from "@/components/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { Download, Edit2, Eye, EyeOff, LogIn, LogOut, ShieldCheck, Trash2 } from "lucide-react";
 
-const LOGO_URL = "/manus-storage/contactify-logo_a5f180bc.png";
-
-function LogoMark({ size = "md" }: { size?: "sm" | "md" }) {
-  const [failed, setFailed] = useState(false);
-  const className = size === "sm" ? "h-9 w-9 rounded-xl" : "h-16 w-16 rounded-2xl";
-
-  if (failed) {
-    return (
-      <div className={`${className} logo-fallback`} aria-label="CONTACTIFY logo">
-        C
-      </div>
-    );
-  }
-
-  return <img src={LOGO_URL} alt="CONTACTIFY logo" className={`${className} object-cover`} onError={() => setFailed(true)} />;
-}
 
 export default function AdminPanel() {
   const { user, loading, logout } = useAuth();
@@ -47,11 +34,15 @@ export default function AdminPanel() {
     },
     onError: () => toast.error("Incorrect admin password"),
   });
-  const { data: contacts, refetch: refetchContacts } = trpc.contacts.list.useQuery(undefined, {
+  const { data: contacts, isLoading: isContactsLoading, refetch: refetchContacts } = trpc.contacts.list.useQuery(undefined, {
     enabled: user?.role === "admin",
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
   });
-  const { data: configData } = trpc.config.get.useQuery(undefined, {
+  const { data: configData, isLoading: isConfigLoading } = trpc.config.get.useQuery(undefined, {
     enabled: user?.role === "admin",
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
   });
   const updateMutation = trpc.contacts.update.useMutation();
   const deleteMutation = trpc.contacts.delete.useMutation();
@@ -137,9 +128,14 @@ export default function AdminPanel() {
   };
 
   const handleLogout = async () => {
-    await logoutMutation.mutateAsync();
-    await logout();
-    navigate("/");
+    try {
+      await logoutMutation.mutateAsync();
+      await logout();
+      toast.success("You have been logged out");
+      navigate("/");
+    } catch {
+      toast.error("Logout could not be completed");
+    }
   };
 
   if (loading) {
@@ -152,7 +148,7 @@ export default function AdminPanel() {
         <div className="motion-stage" aria-hidden="true"><div className="motion-grid" /><div className="motion-orbit" /></div>
         <Card className="relative z-10 w-full max-w-md border-white/10 bg-slate-950/75 p-8 text-white shadow-2xl shadow-cyan-950/30 backdrop-blur-xl">
           <div className="mb-8 flex items-center gap-4">
-            <LogoMark />
+            <ContactifyLogo size="lg" />
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.28em] text-cyan-300">Private workspace</p>
               <h1 className="mt-1 text-2xl font-black tracking-tight">CONTACTIFY Admin</h1>
@@ -191,11 +187,12 @@ export default function AdminPanel() {
   if (user.role !== "admin") return null;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#070b18] text-white">
+    <DashboardLayout>
+      <div className="relative min-h-screen overflow-hidden bg-[#070b18] text-white">
       <div className="motion-stage" aria-hidden="true"><div className="motion-grid" /><div className="motion-orbit" /></div>
       <header className="relative z-10 border-b border-white/10 bg-slate-950/55 backdrop-blur-xl">
         <div className="container flex items-center justify-between py-4">
-          <div className="flex items-center gap-3"><LogoMark size="sm" /><div><p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-cyan-300">CONTACTIFY</p><h1 className="text-lg font-bold">Control room</h1></div></div>
+          <div className="flex items-center gap-3"><ContactifyLogo size="sm" /><div><p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-cyan-300">CONTACTIFY</p><h1 className="text-lg font-bold">Control room</h1></div></div>
           <Button onClick={handleLogout} variant="outline" className="border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"><LogOut size={17} /> Logout</Button>
         </div>
       </header>
@@ -203,14 +200,44 @@ export default function AdminPanel() {
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end"><div><p className="text-sm font-semibold uppercase tracking-[0.26em] text-cyan-300">Owner dashboard</p><h2 className="mt-2 text-4xl font-black tracking-tight">Operate your contact network.</h2><p className="mt-2 max-w-2xl text-slate-400">Manage submissions, tune your target, and export a clean VCF file from one secure workspace.</p></div><div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300"><span className="text-cyan-300">{contacts?.length || 0}</span> contacts collected</div></div>
         <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="space-y-6">
-            <Card className="border-white/10 bg-slate-950/65 p-6 text-white backdrop-blur-xl"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">Progress target</p><div className="mt-4 flex items-end gap-2"><Input type="number" min={1} value={targetCount} onChange={(event) => setTargetCount(Number(event.target.value) || 1)} className="h-14 border-white/10 bg-white/5 text-2xl font-bold text-white" /><Button onClick={handleUpdateTarget} disabled={isUpdatingTarget} className="h-14 bg-cyan-300 px-5 font-bold text-slate-950 hover:bg-cyan-200">{isUpdatingTarget ? "Saving…" : "Save"}</Button></div><p className="mt-3 text-sm text-slate-500">The public progress meter is currently {configData?.currentCount || contacts?.length || 0} / {targetCount}.</p></Card>
+            <Card className="border-white/10 bg-slate-950/65 p-6 text-white backdrop-blur-xl">
+              <p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">Progress target</p>
+              {isConfigLoading ? (
+                <div className="mt-4 space-y-3" aria-label="Loading progress settings">
+                  <Skeleton className="h-14 w-full bg-white/10" />
+                  <Skeleton className="h-4 w-3/4 bg-white/10" />
+                </div>
+              ) : (
+                <>
+                  <div className="mt-4 flex items-end gap-2"><Input type="number" min={1} value={targetCount} onChange={(event) => setTargetCount(Number(event.target.value) || 1)} className="h-14 border-white/10 bg-white/5 text-2xl font-bold text-white" /><Button onClick={handleUpdateTarget} disabled={isUpdatingTarget} className="h-14 bg-cyan-300 px-5 font-bold text-slate-950 hover:bg-cyan-200">{isUpdatingTarget ? "Saving…" : "Save"}</Button></div>
+                  <p className="mt-3 text-sm text-slate-500">The public progress meter is currently {configData?.currentCount || contacts?.length || 0} / {targetCount}.</p>
+                </>
+              )}
+            </Card>
             <Card className="border-white/10 bg-gradient-to-br from-cyan-400/15 to-purple-500/15 p-6 text-white backdrop-blur-xl"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-200">Export center</p><h3 className="mt-2 text-2xl font-bold">Ready to move your contacts?</h3><p className="mt-2 text-sm leading-6 text-slate-300">Generate a standards-compliant VCF file from the current Supabase contact list.</p><Button onClick={handleDownloadVCF} className="mt-5 bg-white font-bold text-slate-950 hover:bg-cyan-50"><Download size={17} /> Download VCF file</Button></Card>
           </div>
-          <Card className="overflow-hidden border-white/10 bg-slate-950/65 text-white backdrop-blur-xl"><div className="border-b border-white/10 p-6"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">Contact registry</p><h3 className="mt-1 text-2xl font-bold">All submissions <span className="text-slate-500">({contacts?.length || 0})</span></h3></div><div className="overflow-x-auto"><Table><TableHeader><TableRow className="border-white/10 hover:bg-transparent"><TableHead className="text-slate-400">Name</TableHead><TableHead className="text-slate-400">Phone</TableHead><TableHead className="text-slate-400">Added</TableHead><TableHead className="text-right text-slate-400">Actions</TableHead></TableRow></TableHeader><TableBody>{contacts && contacts.length > 0 ? contacts.map((contact) => (<TableRow key={contact.id} className="border-white/10 hover:bg-white/5"><TableCell className="font-medium text-slate-200">{contact.name}</TableCell><TableCell className="text-slate-300">{contact.phone}</TableCell><TableCell className="text-sm text-slate-500">{contact.created_at ? new Date(contact.created_at).toLocaleDateString() : "—"}</TableCell><TableCell><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => handleEdit(contact.id, contact.name, contact.phone)} className="border-cyan-400/30 bg-transparent text-cyan-300 hover:bg-cyan-400/10"><Edit2 size={15} /></Button><Button size="sm" variant="outline" onClick={() => handleDelete(contact.id)} className="border-red-400/30 bg-transparent text-red-300 hover:bg-red-400/10"><Trash2 size={15} /></Button></div></TableCell></TableRow>)) : <TableRow className="border-white/10"><TableCell colSpan={4} className="py-12 text-center text-slate-500">No contacts yet.</TableCell></TableRow>}</TableBody></Table></div></Card>
+          <Card className="overflow-hidden border-white/10 bg-slate-950/65 text-white backdrop-blur-xl">
+            <div className="border-b border-white/10 p-6"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">Contact registry</p><h3 className="mt-1 text-2xl font-bold">All submissions <span className="text-slate-500">({contacts?.length || 0})</span></h3></div>
+            <div className="overflow-x-auto"><Table><TableHeader><TableRow className="border-white/10 hover:bg-transparent"><TableHead className="text-slate-400">Name</TableHead><TableHead className="text-slate-400">Phone</TableHead><TableHead className="text-slate-400">Added</TableHead><TableHead className="text-right text-slate-400">Actions</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {isContactsLoading ? Array.from({ length: 4 }).map((_, index) => (
+                  <TableRow key={`contact-skeleton-${index}`} className="border-white/10">
+                    <TableCell><Skeleton className="h-4 w-32 bg-white/10" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-28 bg-white/10" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-20 bg-white/10" /></TableCell>
+                    <TableCell><Skeleton className="ml-auto h-8 w-16 bg-white/10" /></TableCell>
+                  </TableRow>
+                )) : contacts && contacts.length > 0 ? contacts.map((contact) => (
+                  <TableRow key={contact.id} className="border-white/10 hover:bg-white/5"><TableCell className="font-medium text-slate-200">{contact.name}</TableCell><TableCell className="text-slate-300">{contact.phone}</TableCell><TableCell className="text-sm text-slate-500">{contact.created_at ? new Date(contact.created_at).toLocaleDateString() : "—"}</TableCell><TableCell><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => handleEdit(contact.id, contact.name, contact.phone)} className="border-cyan-400/30 bg-transparent text-cyan-300 hover:bg-cyan-400/10"><Edit2 size={15} /></Button><Button size="sm" variant="outline" onClick={() => handleDelete(contact.id)} className="border-red-400/30 bg-transparent text-red-300 hover:bg-red-400/10"><Trash2 size={15} /></Button></div></TableCell></TableRow>
+                )) : <TableRow className="border-white/10"><TableCell colSpan={4} className="py-12 text-center text-slate-500">No contacts yet.</TableCell></TableRow>}
+              </TableBody>
+            </Table></div>
+          </Card>
         </div>
         <p className="mt-10 text-center text-sm text-slate-600">Built by <span className="font-semibold text-slate-400">LONELY</span></p>
       </main>
       <Dialog open={editingId !== null} onOpenChange={() => setEditingId(null)}><DialogContent className="border-white/10 bg-slate-950 text-white"><DialogHeader><DialogTitle className="text-white">Edit contact</DialogTitle></DialogHeader><div className="space-y-4"><Input value={editName} onChange={(event) => setEditName(event.target.value)} className="border-white/10 bg-white/5 text-white" placeholder="Name" /><Input value={editPhone} onChange={(event) => setEditPhone(event.target.value)} className="border-white/10 bg-white/5 text-white" placeholder="Phone with country code" /><div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setEditingId(null)} className="border-white/10">Cancel</Button><Button onClick={handleSaveEdit} className="bg-cyan-300 font-bold text-slate-950 hover:bg-cyan-200">Save changes</Button></div></div></DialogContent></Dialog>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

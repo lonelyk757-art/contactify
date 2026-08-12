@@ -3,25 +3,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { ContactifyLogo } from "@/components/ContactifyLogo";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { ArrowUpRight, CheckCircle2, MessageCircle, Sparkles, Users } from "lucide-react";
 
-const LOGO_URL = "/manus-storage/contactify-logo_a5f180bc.png";
 const WHATSAPP_GROUP = "https://chat.whatsapp.com/E6XkvRDLJa62gsFmc1v1Sx";
-
-function LogoMark({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const [failed, setFailed] = useState(false);
-  const classes = size === "sm" ? "h-9 w-9 rounded-xl" : size === "lg" ? "h-24 w-24 rounded-[1.75rem]" : "h-12 w-12 rounded-2xl";
-  if (failed) return <div className={`${classes} logo-fallback`} aria-label="CONTACTIFY logo">C</div>;
-  return <img src={LOGO_URL} alt="CONTACTIFY logo" className={`${classes} object-cover shadow-2xl shadow-cyan-500/20`} onError={() => setFailed(true)} />;
-}
 
 export default function Home() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { data: progressData, refetch: refetchProgress } = trpc.config.get.useQuery();
+  const { data: progressData, refetch: refetchProgress } = trpc.config.get.useQuery(undefined, {
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
+  });
   const submitMutation = trpc.contacts.create.useMutation();
   const current = progressData?.currentCount ?? 0;
   const target = progressData?.targetCount ?? 300;
@@ -59,7 +55,7 @@ export default function Home() {
       <div className="motion-stage" aria-hidden="true"><div className="motion-grid" /><div className="motion-orbit motion-orbit-one" /><div className="motion-orbit motion-orbit-two" /></div>
       <header className="relative z-20 border-b border-white/10 bg-[#070b18]/75 backdrop-blur-xl">
         <div className="container flex items-center justify-between py-4">
-          <a href="/" className="flex items-center gap-3" aria-label="CONTACTIFY home"><LogoMark size="sm" /><div><p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-cyan-300">The contact layer</p><span className="text-xl font-black tracking-tight">CONTACTIFY</span></div></a>
+          <a href="/" className="flex items-center gap-3" aria-label="CONTACTIFY home"><ContactifyLogo size="sm" /><div><p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-cyan-300">The contact layer</p><span className="text-xl font-black tracking-tight">CONTACTIFY</span></div></a>
           <a href={WHATSAPP_GROUP} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm font-bold text-emerald-200 transition hover:-translate-y-0.5 hover:bg-emerald-300/20"><MessageCircle size={17} /> <span className="hidden sm:inline">Join WhatsApp</span><ArrowUpRight size={15} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></a>
         </div>
       </header>
