@@ -302,6 +302,6 @@
 - [x] Write vitest tests for WhatsApp link configuration and verify all tests pass
 
 ## Live Vercel Redeploy of Admin WhatsApp Settings
-- [ ] Push latest checkpoint with admin WhatsApp settings to GitHub main
-- [ ] Wait for Vercel production deployment to reach READY
+- [x] Push latest checkpoint with admin WhatsApp settings to GitHub main
+- [x] Wait for Vercel production deployment to reach READY
 - [ ] Verify live admin settings card and public landing page WhatsApp link
