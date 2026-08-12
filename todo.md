@@ -242,3 +242,13 @@
 - [x] Ensure the requested admin password remains authoritative if Vercel has a stale ADMIN_PASSWORD value
 - [x] Rebuild and test the migration shim
 - [ ] Re-test live contact submission and admin login after the new deployment
+
+## Contact gain Backend Switch
+- [x] Inspect Contact gain project reference and publishable keys
+- [x] Apply CONTACTIFY tables, indexes, and RLS policies to Contact gain
+- [x] Update server/supabase.ts fallback to Contact gain
+- [ ] Rebuild, push, and verify live Contact gain integration
+
+## Final Runtime Error Cleanup
+- [x] Resolve the stale `generateVCFContent` export error in the local/server runtime by restarting the stale dev module cache
+- [x] Re-run type checks, tests, and production build after the VCF fix

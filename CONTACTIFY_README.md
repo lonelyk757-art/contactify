@@ -30,8 +30,8 @@ A modern, slick web application for collecting contact information and generatin
 3. In **Vercel → Project Settings → Environment Variables**, add the production values below. Obtain the Supabase URL and service-role key from **Supabase → Project Settings → API**. Never commit these values to GitHub.
 
 ```text
-SUPABASE_URL=https://<your-project-ref>.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=<your-supabase-service-role-key>
+SUPABASE_URL=https://qqldhuodxvaimgocoycw.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<your-contact-gain-service-role-key>
 ADMIN_PASSWORD=25809631
 ```
 
@@ -143,8 +143,8 @@ Files are named: `contactify-contacts-YYYY-MM-DD.vcf`
 ## 🌐 Environment Variables
 
 For a Vercel production deployment, configure these project environment variables in Vercel Project Settings rather than committing them:
-- `SUPABASE_URL`: Supabase project URL from Project Settings → API
-- `SUPABASE_SERVICE_ROLE_KEY`: Supabase server-side service-role key from Project Settings → API; keep this private
+- `SUPABASE_URL`: Contact gain project URL, `https://qqldhuodxvaimgocoycw.supabase.co`
+- `SUPABASE_SERVICE_ROLE_KEY`: Contact gain server-side service-role key from Project Settings → API; keep this private
 - `ADMIN_PASSWORD`: Password for `/admin-x9k2`; set this to `25809631` for the current deployment
 
 The server also accepts `SUPABASE_ANON_KEY` or `VITE_SUPABASE_ANON_KEY` as a fallback, but the production server should use the service-role key when the Supabase policies require server-side writes. Do not use `DATABASE_URL` or commit any `.env` file for this Supabase-only deployment.
