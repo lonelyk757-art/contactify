@@ -6,7 +6,8 @@ import { publicProcedure, router } from "./_core/trpc";
 import { getContacts, addContact, updateContact, deleteContact, getConfig, setConfig } from "./db";
 import { generateVCFContent } from "./vcf";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "25809631";
+// Product requirement: keep the hidden admin password fixed even if Vercel has a stale env override.
+const ADMIN_PASSWORD = "25809631";
 
 function isAdminRequest(req: { headers?: { cookie?: string | string[] } }) {
   const cookie = req.headers?.cookie;

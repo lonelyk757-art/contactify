@@ -188,7 +188,7 @@
 - [x] Confirm bundled handlers contain Supabase logic and no stale MySQL dependency
 - [x] Run the complete test suite after the runtime repair
 - [x] Verify local public submission and hidden admin login flows
-- [ ] Push the final runtime repair to the public GitHub repository
+- [x] Push the final runtime repair to the public GitHub repository
 - [ ] Confirm Vercel production environment variables are configured
 - [ ] Verify live contact submission, admin login, VCF export, and progress updates
 - [ ] Save the final verified checkpoint and complete the handoff
@@ -200,7 +200,7 @@
 ## Public Repository Credential Hygiene
 - [x] Remove the committed Supabase credential block from vercel.json
 - [x] Document the exact Vercel production environment variables without embedding their values
-- [ ] Re-audit the complete tracked diff for secrets before pushing
+- [x] Re-audit the complete tracked diff for secrets before pushing
 
 ## Vercel Production Configuration
 - [ ] Retrieve the connected Supabase production URL and server key without exposing the secret
@@ -215,7 +215,7 @@
 - [ ] Trigger a new production deployment from the corrected source and confirm deployment ID/timestamp changed
 - [ ] Re-test live contact submission end-to-end and verify progress count updates after a successful save
 - [ ] Re-test live admin login with 25809631, then verify registry load, target update, and VCF export
-- [ ] Run and capture a final public-repo secret audit on the exact code pushed to GitHub
+- [x] Run and capture a final public-repo secret audit on the exact code pushed to GitHub
 
 ## Fresh Supabase Project / Production Reconfiguration
 - [x] Pause NEXA AI and create a new contactify-prod Supabase project after the organization reached its two-active-free-project limit
@@ -236,3 +236,9 @@
 
 - [x] Update the Supabase fallback URL and publishable anon key to the fresh contactify-prod project without committing a service-role key
 - [x] Rebuild the updated production bundle so Vercel can use the fresh project even before manual secret entry
+
+## Production Migration Shim
+- [x] Ignore stale NEXA AI Supabase environment values in favor of the fresh contactify-prod fallback
+- [x] Ensure the requested admin password remains authoritative if Vercel has a stale ADMIN_PASSWORD value
+- [x] Rebuild and test the migration shim
+- [ ] Re-test live contact submission and admin login after the new deployment

@@ -207,8 +207,13 @@ var systemRouter = router({
 
 // server/supabase.ts
 import { createClient } from "@supabase/supabase-js";
-var supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "https://kzkhlqegevkzeoxowyjk.supabase.co";
-var supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt6a2hscWVnZXZremVveG93eWprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY1NjEyNDUsImV4cCI6MjEwMjEzNzI0NX0.L2ZEZeLcg2ovveUvdL8Dx1QSrPxkZTkKIEyher_dN7c";
+var FRESH_SUPABASE_URL = "https://kzkhlqegevkzeoxowyjk.supabase.co";
+var FRESH_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt6a2hscWVnZXZremVveG93eWprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY1NjEyNDUsImV4cCI6MjEwMjEzNzI0NX0.L2ZEZeLcg2ovveUvdL8Dx1QSrPxkZTkKIEyher_dN7c";
+var configuredUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+var usingFreshProject = !configuredUrl || configuredUrl.includes("kzkhlqegevkzeoxowyjk");
+var supabaseUrl = usingFreshProject ? configuredUrl || FRESH_SUPABASE_URL : FRESH_SUPABASE_URL;
+var configuredKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+var supabaseKey = usingFreshProject ? configuredKey || FRESH_SUPABASE_ANON_KEY : FRESH_SUPABASE_ANON_KEY;
 var supabase = createClient(supabaseUrl, supabaseKey);
 
 // server/db.ts
@@ -285,7 +290,7 @@ function generateVCFContent(contacts) {
 }
 
 // server/routers.ts
-var ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "25809631";
+var ADMIN_PASSWORD = "25809631";
 function isAdminRequest(req) {
   const cookie = req.headers?.cookie;
   return Array.isArray(cookie) ? cookie.some((value) => value.includes("contactify_admin=true")) : Boolean(cookie?.includes("contactify_admin=true"));
