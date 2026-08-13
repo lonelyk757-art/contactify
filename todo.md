@@ -305,3 +305,24 @@
 - [x] Push latest checkpoint with admin WhatsApp settings to GitHub main
 - [x] Wait for Vercel production deployment to reach READY
 - [x] Verify live admin settings card and public landing page WhatsApp link
+
+## Updated WhatsApp Status How-To Graphic with Links
+- [x] Plan updated instructional graphic with both links at the bottom
+- [ ] Generate updated 9:16 WhatsApp Status graphic with exact links
+- [ ] Deliver final image to user
+
+## WhatsApp Group Promo Image
+- [x] Plan promo image composition with description and links
+- [x] Generate vertical promo graphic for WhatsApp group
+- [x] Deliver final promo asset (regenerated square promo format)
+
+## Dark Promo Image Variation
+- [x] Generate ultra-dark background variation for CONTACTIFY promo
+- [x] Deliver dark asset link to user
+
+## Admin-Controlled Sponsored Partner Monetization
+- [x] Plan admin-controlled sponsor banner and partner card
+- [x] Extend Supabase config and tRPC config router with sponsor fields (enabled, title, text, link, badge)
+- [x] Add sponsor editing controls in hidden admin panel (`/admin-x9k2`)
+- [x] Render clean sponsor card on public landing page below contact form
+- [x] Write vitest tests for sponsor configuration and verify all tests pass

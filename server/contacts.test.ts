@@ -69,6 +69,11 @@ describe("CONTACTIFY contact procedures", () => {
     expect(result).toEqual({
       targetCount: 300,
       whatsappLink: "https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0",
+      sponsorEnabled: false,
+      sponsorTitle: "Featured Partner",
+      sponsorText: "Promote your brand here and reach thousands of active networkers.",
+      sponsorLink: "https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0",
+      sponsorBadge: "Sponsored",
       currentCount: 1,
     });
   });
@@ -91,6 +96,31 @@ describe("CONTACTIFY contact procedures", () => {
     await expect(adminCaller.config.setWhatsappLink({
       whatsappLink: "https://example.com/invite",
     })).rejects.toThrow();
+  });
+
+  it("allows only admins to update sponsored partner settings", async () => {
+    const caller = appRouter.createCaller(createContext());
+    await expect(caller.config.setSponsorConfig({
+      sponsorEnabled: true,
+      sponsorTitle: "Network Partner",
+      sponsorText: "A real partner message.",
+      sponsorLink: "https://partner.example.com",
+      sponsorBadge: "Partner",
+    })).rejects.toThrow("Unauthorized");
+
+    const adminCaller = appRouter.createCaller(createContext("contactify_admin=true"));
+    await expect(adminCaller.config.setSponsorConfig({
+      sponsorEnabled: true,
+      sponsorTitle: "Network Partner",
+      sponsorText: "A real partner message.",
+      sponsorLink: "https://partner.example.com",
+      sponsorBadge: "Partner",
+    })).resolves.toEqual({ success: true });
+    expect(dbMocks.setConfig).toHaveBeenCalledWith("sponsor_enabled", "true");
+    expect(dbMocks.setConfig).toHaveBeenCalledWith("sponsor_title", "Network Partner");
+    expect(dbMocks.setConfig).toHaveBeenCalledWith("sponsor_text", "A real partner message.");
+    expect(dbMocks.setConfig).toHaveBeenCalledWith("sponsor_link", "https://partner.example.com");
+    expect(dbMocks.setConfig).toHaveBeenCalledWith("sponsor_badge", "Partner");
   });
 
   it("requires the admin cookie for the contact registry", async () => {

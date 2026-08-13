@@ -103,10 +103,20 @@ export const appRouter = router({
     get: publicProcedure.query(async () => {
       const targetStr = await getConfig("target_count", "300");
       const whatsappLink = await getConfig("whatsapp_link", "https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0");
+      const sponsorEnabled = (await getConfig("sponsor_enabled", "false")) === "true";
+      const sponsorTitle = await getConfig("sponsor_title", "Featured Partner");
+      const sponsorText = await getConfig("sponsor_text", "Promote your brand here and reach thousands of active networkers.");
+      const sponsorLink = await getConfig("sponsor_link", "https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0");
+      const sponsorBadge = await getConfig("sponsor_badge", "Sponsored");
       const contacts = await getContacts();
       return {
         targetCount: parseInt(targetStr, 10) || 300,
         whatsappLink,
+        sponsorEnabled,
+        sponsorTitle,
+        sponsorText,
+        sponsorLink,
+        sponsorBadge,
         currentCount: contacts.length,
       };
     }),
@@ -127,6 +137,23 @@ export const appRouter = router({
       .mutation(async ({ input, ctx }) => {
         requireAdmin(ctx.req);
         await setConfig("whatsapp_link", input.whatsappLink);
+        return { success: true };
+      }),
+    setSponsorConfig: publicProcedure
+      .input(z.object({
+        sponsorEnabled: z.boolean(),
+        sponsorTitle: z.string().min(1),
+        sponsorText: z.string().min(1),
+        sponsorLink: z.string().url("Enter a valid URL"),
+        sponsorBadge: z.string().min(1),
+      }))
+      .mutation(async ({ input, ctx }) => {
+        requireAdmin(ctx.req);
+        await setConfig("sponsor_enabled", input.sponsorEnabled ? "true" : "false");
+        await setConfig("sponsor_title", input.sponsorTitle);
+        await setConfig("sponsor_text", input.sponsorText);
+        await setConfig("sponsor_link", input.sponsorLink);
+        await setConfig("sponsor_badge", input.sponsorBadge);
         return { success: true };
       }),
   }),

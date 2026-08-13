@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Download, Edit2, Eye, EyeOff, LogIn, LogOut, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, Edit2, Eye, EyeOff, LogIn, LogOut, Megaphone, ShieldCheck, Trash2 } from "lucide-react";
 
 
 export default function AdminPanel() {
@@ -27,6 +27,12 @@ export default function AdminPanel() {
   const [whatsappLink, setWhatsappLink] = useState("");
   const [isUpdatingTarget, setIsUpdatingTarget] = useState(false);
   const [isUpdatingWhatsapp, setIsUpdatingWhatsapp] = useState(false);
+  const [sponsorEnabled, setSponsorEnabled] = useState(false);
+  const [sponsorTitle, setSponsorTitle] = useState("Featured Partner");
+  const [sponsorText, setSponsorText] = useState("Promote your brand here and reach thousands of active networkers.");
+  const [sponsorLink, setSponsorLink] = useState("https://chat.whatsapp.com/CxlTaR44h27Aq6Pxdtu6xt?s=cl&p=a&ilr=0");
+  const [sponsorBadge, setSponsorBadge] = useState("Sponsored");
+  const [isUpdatingSponsor, setIsUpdatingSponsor] = useState(false);
 
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: async () => {
@@ -50,6 +56,7 @@ export default function AdminPanel() {
   const deleteMutation = trpc.contacts.delete.useMutation();
   const setTargetMutation = trpc.config.setTarget.useMutation();
   const setWhatsappLinkMutation = trpc.config.setWhatsappLink.useMutation();
+  const setSponsorConfigMutation = trpc.config.setSponsorConfig.useMutation();
   const generateVCFMutation = trpc.vcf.generate.useMutation();
   const logoutMutation = trpc.auth.logout.useMutation();
 
@@ -62,6 +69,11 @@ export default function AdminPanel() {
   useEffect(() => {
     if (configData?.targetCount) setTargetCount(configData.targetCount);
     if (configData?.whatsappLink) setWhatsappLink(configData.whatsappLink);
+    if (typeof configData?.sponsorEnabled === "boolean") setSponsorEnabled(configData.sponsorEnabled);
+    if (configData?.sponsorTitle) setSponsorTitle(configData.sponsorTitle);
+    if (configData?.sponsorText) setSponsorText(configData.sponsorText);
+    if (configData?.sponsorLink) setSponsorLink(configData.sponsorLink);
+    if (configData?.sponsorBadge) setSponsorBadge(configData.sponsorBadge);
   }, [configData]);
 
   const handleLogin = async (event: React.FormEvent) => {
@@ -130,6 +142,39 @@ export default function AdminPanel() {
       toast.error("Failed to update WhatsApp group link");
     } finally {
       setIsUpdatingWhatsapp(false);
+    }
+  };
+
+  const handleUpdateSponsor = async () => {
+    const trimmedTitle = sponsorTitle.trim();
+    const trimmedText = sponsorText.trim();
+    const trimmedLink = sponsorLink.trim();
+    const trimmedBadge = sponsorBadge.trim();
+    if (!trimmedTitle || !trimmedText || !trimmedBadge) {
+      toast.error("Complete all sponsor fields");
+      return;
+    }
+    try {
+      new URL(trimmedLink);
+    } catch {
+      toast.error("Enter a valid sponsor link");
+      return;
+    }
+    setIsUpdatingSponsor(true);
+    try {
+      await setSponsorConfigMutation.mutateAsync({
+        sponsorEnabled,
+        sponsorTitle: trimmedTitle,
+        sponsorText: trimmedText,
+        sponsorLink: trimmedLink,
+        sponsorBadge: trimmedBadge,
+      });
+      toast.success(sponsorEnabled ? "Sponsored partner enabled" : "Sponsored partner saved and hidden");
+      await utils.config.get.invalidate();
+    } catch {
+      toast.error("Failed to save sponsored partner settings");
+    } finally {
+      setIsUpdatingSponsor(false);
     }
   };
 
@@ -243,6 +288,26 @@ export default function AdminPanel() {
               <div className="mt-4 space-y-3">
                 <Input value={whatsappLink} onChange={(event) => setWhatsappLink(event.target.value)} placeholder="https://chat.whatsapp.com/..." className="h-12 border-white/10 bg-white/5 text-white placeholder:text-slate-600" aria-label="WhatsApp group invite link" />
                 <Button onClick={handleUpdateWhatsapp} disabled={isUpdatingWhatsapp || !whatsappLink.trim()} className="h-11 w-full bg-emerald-300 font-bold text-slate-950 hover:bg-emerald-200">{isUpdatingWhatsapp ? "Saving link…" : "Save WhatsApp link"}</Button>
+              </div>
+            </Card>
+            <Card className="border-white/10 bg-slate-950/65 p-6 text-white backdrop-blur-xl">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.22em] text-purple-200">Monetization</p>
+                  <h3 className="mt-2 flex items-center gap-2 text-2xl font-bold"><Megaphone size={21} className="text-purple-300" /> Sponsored partner</h3>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-300">
+                  <input type="checkbox" checked={sponsorEnabled} onChange={(event) => setSponsorEnabled(event.target.checked)} className="h-4 w-4 accent-cyan-300" />
+                  Show publicly
+                </label>
+              </div>
+              <p className="mt-2 text-sm leading-6 text-slate-400">Sell one clean sponsor placement without interrupting the contact form. It appears below the network section when enabled.</p>
+              <div className="mt-4 space-y-3">
+                <Input value={sponsorBadge} onChange={(event) => setSponsorBadge(event.target.value)} placeholder="Sponsored" className="h-11 border-white/10 bg-white/5 text-white placeholder:text-slate-600" aria-label="Sponsor badge" />
+                <Input value={sponsorTitle} onChange={(event) => setSponsorTitle(event.target.value)} placeholder="Partner name or headline" className="h-11 border-white/10 bg-white/5 text-white placeholder:text-slate-600" aria-label="Sponsor title" />
+                <Input value={sponsorText} onChange={(event) => setSponsorText(event.target.value)} placeholder="Short sponsor message" className="h-11 border-white/10 bg-white/5 text-white placeholder:text-slate-600" aria-label="Sponsor text" />
+                <Input value={sponsorLink} onChange={(event) => setSponsorLink(event.target.value)} placeholder="https://partner.example" className="h-11 border-white/10 bg-white/5 text-white placeholder:text-slate-600" aria-label="Sponsor link" />
+                <Button onClick={handleUpdateSponsor} disabled={isUpdatingSponsor} className="h-11 w-full bg-purple-300 font-bold text-slate-950 hover:bg-purple-200">{isUpdatingSponsor ? "Saving sponsor…" : "Save sponsor settings"}</Button>
               </div>
             </Card>
             <Card className="border-white/10 bg-gradient-to-br from-cyan-400/15 to-purple-500/15 p-6 text-white backdrop-blur-xl"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-200">Export center</p><h3 className="mt-2 text-2xl font-bold">Ready to move your contacts?</h3><p className="mt-2 text-sm leading-6 text-slate-300">Generate a standards-compliant VCF file from the current Supabase contact list.</p><Button onClick={handleDownloadVCF} className="mt-5 bg-white font-bold text-slate-950 hover:bg-cyan-50"><Download size={17} /> Download VCF file</Button></Card>
