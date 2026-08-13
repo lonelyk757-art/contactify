@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
-import { getContacts, addContact, updateContact, deleteContact, getConfig, setConfig } from "./db";
+import { getContacts, addContact, updateContact, deleteContact, getConfig, setConfig, logVisit, getVisitAnalytics } from "./db";
 import { generateVCFContent } from "./vcf";
 
 // Product requirement: keep the hidden admin password fixed even if Vercel has a stale env override.
@@ -164,6 +164,22 @@ export const appRouter = router({
       const contacts = await getContacts();
       const vcfText = generateVCFContent(contacts);
       return { vcfText, filename: `contacts_${Date.now()}.vcf` };
+    }),
+  }),
+
+  security: router({
+    logVisit: publicProcedure
+      .input(z.object({ path: z.string().optional() }))
+      .mutation(async ({ input, ctx }) => {
+        const req = ctx.req;
+        const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket?.remoteAddress || "127.0.0.1";
+        const userAgent = req.headers["user-agent"] || "Unknown";
+        await logVisit(ip, userAgent, input.path || "/");
+        return { success: true };
+      }),
+    analytics: publicProcedure.query(async ({ ctx }) => {
+      requireAdmin(ctx.req);
+      return await getVisitAnalytics();
     }),
   }),
 });

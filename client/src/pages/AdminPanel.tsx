@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Download, Edit2, Eye, EyeOff, LogIn, LogOut, Megaphone, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, Edit2, Eye, EyeOff, LogIn, LogOut, Megaphone, ShieldCheck, Trash2, ShieldAlert, Activity, UserCheck } from "lucide-react";
 
 
 export default function AdminPanel() {
@@ -45,6 +45,11 @@ export default function AdminPanel() {
   const { data: contacts, isLoading: isContactsLoading, refetch: refetchContacts } = trpc.contacts.list.useQuery(undefined, {
     enabled: user?.role === "admin",
     refetchInterval: 15000,
+    refetchOnWindowFocus: true,
+  });
+  const { data: securityAnalytics, isLoading: isSecurityLoading, refetch: refetchSecurity } = trpc.security.analytics.useQuery(undefined, {
+    enabled: user?.role === "admin",
+    refetchInterval: 10000,
     refetchOnWindowFocus: true,
   });
   const { data: configData, isLoading: isConfigLoading } = trpc.config.get.useQuery(undefined, {
@@ -311,6 +316,60 @@ export default function AdminPanel() {
               </div>
             </Card>
             <Card className="border-white/10 bg-gradient-to-br from-cyan-400/15 to-purple-500/15 p-6 text-white backdrop-blur-xl"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-200">Export center</p><h3 className="mt-2 text-2xl font-bold">Ready to move your contacts?</h3><p className="mt-2 text-sm leading-6 text-slate-300">Generate a standards-compliant VCF file from the current Supabase contact list.</p><Button onClick={handleDownloadVCF} className="mt-5 bg-white font-bold text-slate-950 hover:bg-cyan-50"><Download size={17} /> Download VCF file</Button></Card>
+            <Card className="border-white/10 bg-slate-950/65 p-6 text-white backdrop-blur-xl">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.22em] text-rose-300">Security & Threat Monitor</p>
+                  <h3 className="mt-1 text-2xl font-bold flex items-center gap-2"><ShieldAlert size={22} className="text-rose-400" /> Visitor Analytics</h3>
+                </div>
+                <div className="rounded-full bg-rose-500/10 px-3 py-1 text-xs font-bold text-rose-300 border border-rose-500/20">
+                  {securityAnalytics?.suspiciousCount || 0} Threats Flagged
+                </div>
+              </div>
+              <p className="mt-2 text-sm text-slate-400">Privacy-compliant tracking logs visitor access, masked IPs, browser agents, and suspicious automated activity.</p>
+              
+              <div className="mt-5 grid grid-cols-2 gap-4">
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-xs uppercase tracking-wider text-slate-400">Total Visits</p>
+                  <p className="mt-1 text-3xl font-black text-cyan-300">{securityAnalytics?.totalVisits || 0}</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <p className="text-xs uppercase tracking-wider text-slate-400">Suspicious Scans</p>
+                  <p className="mt-1 text-3xl font-black text-rose-400">{securityAnalytics?.suspiciousCount || 0}</p>
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Recent Visitor Log (Masked IPs)</p>
+                <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                  {isSecurityLoading ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-12 w-full bg-white/10" />
+                      <Skeleton className="h-12 w-full bg-white/10" />
+                    </div>
+                  ) : securityAnalytics?.recentVisits && securityAnalytics.recentVisits.length > 0 ? (
+                    securityAnalytics.recentVisits.map((visit) => (
+                      <div key={visit.id} className={`flex items-center justify-between rounded-xl border p-3 text-xs ${visit.isSuspicious ? 'border-rose-500/30 bg-rose-500/10' : 'border-white/10 bg-white/5'}`}>
+                        <div>
+                          <div className="font-mono font-bold text-cyan-200">{visit.ipMasked} <span className="font-normal text-slate-400">on {visit.path}</span></div>
+                          <div className="mt-1 text-slate-400 truncate max-w-[200px] md:max-w-[280px]" title={visit.userAgent}>{visit.userAgent}</div>
+                        </div>
+                        <div className="text-right">
+                          <div className="text-slate-500">{new Date(visit.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                          {visit.isSuspicious ? (
+                            <span className="mt-1 inline-block rounded bg-rose-500/20 px-1.5 py-0.5 font-bold text-rose-300">Suspicious</span>
+                          ) : (
+                            <span className="mt-1 inline-block rounded bg-emerald-500/20 px-1.5 py-0.5 font-semibold text-emerald-300">Normal</span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-center py-6 text-sm text-slate-500">No recent visitor records found.</p>
+                  )}
+                </div>
+              </div>
+            </Card>
           </div>
           <Card className="overflow-hidden border-white/10 bg-slate-950/65 text-white backdrop-blur-xl">
             <div className="border-b border-white/10 p-6"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-cyan-300">Contact registry</p><h3 className="mt-1 text-2xl font-bold">All submissions <span className="text-slate-500">({contacts?.length || 0})</span></h3></div>

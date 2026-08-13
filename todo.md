@@ -331,3 +331,26 @@
 - [x] Inspect GitHub main and the latest Vercel deployment
 - [x] Push or trigger a deployment if the sponsor release is missing
 - [x] Verify the live production release and sponsor settings route
+
+## Requested Vercel Domain Change
+- [ ] Check whether the `contactifyvcf` Vercel domain prefix is available
+- [ ] Apply the domain change if available
+- [ ] Verify the new production URL and update the deployment record
+
+## Admin Visitor Analytics & Security Monitoring
+- [ ] Inspect Supabase schema and tRPC context for request headers/IP availability
+- [ ] Create visitor analytics and security log table in Supabase
+- [ ] Implement middleware or router procedure to record visit metadata (path, browser agent, masked/hashed IP, timestamp)
+- [ ] Add admin tRPC procedures for visitor summary, recent visits, and suspicious activity detection
+- [ ] Build admin Security & Analytics tab in /admin-x9k2 with metrics, visitor table, and threat indicators
+- [ ] Write Vitest tests for analytics logging and reporting, verify all tests pass
+
+
+## Admin Security & Visitor Analytics Dashboard
+- [x] Inspect Supabase schema and tRPC context for request headers/IP availability
+- [x] Create visitor analytics and security log table in Supabase
+- [x] Implement server-side visit logging, summaries, and threat detection
+- [x] Add protected admin tRPC procedures for visitor analytics
+- [x] Build admin Security & Analytics section in /admin-x9k2 with visitor count, threat counter, and masked IP log
+- [x] Log visits from public landing page mounts automatically
+- [x] Run test suite and verify all 13 vitest tests pass successfully
