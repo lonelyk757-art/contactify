@@ -326,3 +326,8 @@
 - [x] Add sponsor editing controls in hidden admin panel (`/admin-x9k2`)
 - [x] Render clean sponsor card on public landing page below contact form
 - [x] Write vitest tests for sponsor configuration and verify all tests pass
+
+## Sponsored Partner Vercel Deployment Check
+- [x] Inspect GitHub main and the latest Vercel deployment
+- [x] Push or trigger a deployment if the sponsor release is missing
+- [x] Verify the live production release and sponsor settings route
