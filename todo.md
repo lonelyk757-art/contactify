@@ -308,8 +308,8 @@
 
 ## Updated WhatsApp Status How-To Graphic with Links
 - [x] Plan updated instructional graphic with both links at the bottom
-- [ ] Generate updated 9:16 WhatsApp Status graphic with exact links
-- [ ] Deliver final image to user
+- [x] Generate updated 9:16 WhatsApp Status graphic with exact links
+- [x] Deliver final image to user
 
 ## WhatsApp Group Promo Image
 - [x] Plan promo image composition with description and links
